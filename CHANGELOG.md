@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.0-rc.2 — 2026-12-03
+
+- Ship the HTML import and dropped-HTML XSS fixes from PR #25 through the shared allowlisted sanitizer.
+- Include the regenerated connector runtime in the extension and Python package, and the sanitized import paths in the Web build.
+- Include dependency security fixes merged since RC.1, with the existing integrity and regression checks.
+- Advance the Web, extension and Python version identities together and publish SHA-256 checksums for all three packages.
+- Continue the Release Candidate scope while real WHUT and Google Calendar acceptance remains pending.
+
 ## v0.6.0-rc.1 — 2026-11-06
 
 URL-first integration, exact whole-course removal, UID migration and resource-hardening release candidate. Stable release is intentionally blocked pending real WHUT and Google Calendar account UI acceptance.
