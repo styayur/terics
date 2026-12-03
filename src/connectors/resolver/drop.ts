@@ -1,3 +1,5 @@
+import { parseSafeHtml } from "../../core/parsers/safe-html";
+
 const URL_PATTERN = /https?:\/\/[^\s"'<>]+/i;
 
 function firstHttpUrl(value: string): string | null {
@@ -23,7 +25,7 @@ export function extractDroppedUrl(parts: DroppedUrlParts): string | null {
     if (candidate) return candidate;
   }
   if (parts.html) {
-    const parsed = new DOMParser().parseFromString(parts.html, "text/html");
+    const parsed = parseSafeHtml(parts.html);
     for (const anchor of parsed.querySelectorAll("a[href]")) {
       const href = anchor.getAttribute("href") ?? "";
       if (/^https?:\/\//i.test(href)) return href;

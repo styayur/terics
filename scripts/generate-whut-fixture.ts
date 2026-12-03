@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Window } from "happy-dom";
+import { JSDOM } from "jsdom";
 import { createWhutAdapter } from "../src/connectors/schools/whut-adapter";
 import { finalizeConnectorExtraction } from "../src/connectors/sdk/normalize";
 import { serializeTericsJson } from "../src/v2/exchange";
@@ -23,7 +23,7 @@ const fetchImpl = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
   return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 }) as typeof fetch;
 
-const window = new Window({ url: "https://jwxt.whut.edu.cn/jwapp/sys/homeapp/home/index.html" });
+const { window } = new JSDOM("", { url: "https://jwxt.whut.edu.cn/jwapp/sys/homeapp/home/index.html" });
 window.document.documentElement.innerHTML = "<body>教学管理系统 我的课表</body>";
 const context: ConnectorContext = {
   url: new URL("https://jwxt.whut.edu.cn/jwapp/sys/homeapp/home/index.html"),

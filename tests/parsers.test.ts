@@ -93,6 +93,30 @@ describe("content-based parser adapters", () => {
     expect((globalThis as { __tericsXss?: number }).__tericsXss).toBe(0);
   });
 
+  it("preserves encoded course names, block separators and table spans", async () => {
+    const html = `<table>
+      <tr><th>节次</th><th>周一</th><th>周二</th></tr>
+      <tr><td rowspan="2">1-2节</td><td colspan="2">
+        <div>&lt;img src=x onerror=alert(1)&gt; &amp; 安全课</div>
+        <p>第1-2周</p><div>测试老师<br>A101</div>
+      </td></tr><tr><td></td><td></td></tr>
+    </table>`;
+    const result = await parseTimetableFile({
+      fileName: "encoded.html",
+      bytes: new TextEncoder().encode(html),
+    });
+    expect(result.courses).toHaveLength(2);
+    expect(result.courses.map((course) => course.weekday)).toEqual([1, 2]);
+    for (const course of result.courses) {
+      expect(course).toMatchObject({
+        name: "<img src=x onerror=alert(1)> & 安全课",
+        startPeriod: 1,
+        endPeriod: 2,
+        weeks: [1, 2],
+      });
+    }
+  });
+
   it("rejects empty, damaged and unsupported inputs with explicit errors", async () => {
     const empty = new Uint8Array();
     const oversized = new Uint8Array(10 * 1024 * 1024 + 1);

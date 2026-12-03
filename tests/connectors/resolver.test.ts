@@ -1,5 +1,4 @@
-import { Window } from "happy-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { extractDroppedUrl } from "../../src/connectors/resolver/drop";
 import { resolveSchoolUrl } from "../../src/connectors/resolver/resolver";
 import {
@@ -7,11 +6,6 @@ import {
   hostMatchesDomain,
   validatePortalUrl,
 } from "../../src/connectors/resolver/url-validator";
-
-beforeEach(() => {
-  const window = new Window();
-  (globalThis as Record<string, unknown>).DOMParser = window.DOMParser;
-});
 
 describe("portal URL validator", () => {
   it("accepts HTTP(S), normalizes IDN and strips fragments", () => {
@@ -97,6 +91,17 @@ describe("school resolver", () => {
 });
 
 describe("URL drag payload parser", () => {
+  it("skips active URLs and preserves escaped HTTP link parameters", () => {
+    expect(extractDroppedUrl({
+      html: `<a href="jav&#x61;script:alert(1)">unsafe</a>
+        <a href="data:text/html,unsafe">data</a>
+        <a href="https://example.edu.cn/?term=1&amp;week=2" onclick="alert(1)">portal</a>`,
+    })).toBe("https://example.edu.cn/?term=1&week=2");
+    expect(extractDroppedUrl({
+      html: '<a href="jav&#x61;script:alert(1)">unsafe</a>',
+    })).toBeNull();
+  });
+
   it("reads uri-list first, then plain text and sanitized HTML anchors", () => {
     expect(extractDroppedUrl({ uriList: "# comment\nhttps://jwxt.whut.edu.cn/path\nhttps://other" })).toBe(
       "https://jwxt.whut.edu.cn/path",

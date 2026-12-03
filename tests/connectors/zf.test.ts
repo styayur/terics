@@ -1,4 +1,4 @@
-import { Window } from "happy-dom";
+import { JSDOM } from "jsdom";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import type { ConnectorContext, SemesterSelection } from "../../src/v2/types";
 const semester: SemesterSelection = { academicYear: "2026-2027", termCode: "1", termName: "2026 秋季", semesterStart: "2026-08-31" };
 
 function zfContext(): ConnectorContext {
-  const window = new Window({ url: "https://jw.example.edu.cn/jwglxt/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N253508" });
+  const { window } = new JSDOM("", { url: "https://jw.example.edu.cn/jwglxt/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N253508" });
   window.document.documentElement.innerHTML = `<body>正方教务 zftal <select id="xnm"><option value="2026" selected>2026</option></select><select id="xqm"><option value="3" selected>秋</option></select></body>`;
   return {
     url: new URL("https://jw.example.edu.cn/jwglxt/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N253508"),

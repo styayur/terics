@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Window } from "happy-dom";
+import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { finalizeConnectorExtraction } from "../../src/connectors/sdk/normalize";
 import {
@@ -28,7 +28,7 @@ function readJson<T>(path: string): T {
 }
 
 function context(): ConnectorContext {
-  const window = new Window({ url: "https://jwxt.whut.edu.cn/jwapp/sys/homeapp/home/index.html" });
+  const { window } = new JSDOM("", { url: "https://jwxt.whut.edu.cn/jwapp/sys/homeapp/home/index.html" });
   window.document.documentElement.innerHTML = "<body>教学管理系统 我的课表 学生业务工作台</body>";
   return {
     url: new URL("https://jwxt.whut.edu.cn/jwapp/sys/homeapp/home/index.html"),

@@ -16,7 +16,7 @@
 | 私网 SSRF/代理滥用 | 静态 Web 不发请求；拒绝 localhost/私网/保留 IP；无 URL proxy |
 | 域名欺骗 | 精确 host 或注册域名边界匹配；不用 substring；WHUT 专用规则优先 |
 | 恶意 redirect 参数 | 识别跨主机 `next`/`redirect_uri` 等并警告，不自动跟随 |
-| HTML 注入/XSS | `DOMParser` 只提取链接；UI 全部 `textContent`；CSP 禁止外部脚本执行 |
+| HTML 注入/XSS | DOMPurify 按标签与属性白名单净化 HTML，提取课表文本和链接；UI 使用 `textContent`；CSP 限制脚本执行 |
 | Extension 越权 | 仅 activeTab/scripting/storage；无固定 host 和 Cookie 权限 |
 | Handoff 泄露 payload | URL 不含 payload；数据留 `chrome.storage.local` |
 | Handoff 重放 | requestId+nonce、TTL、consumed、in-flight、sessionStorage、sender origin/path 和 extension ID |
