@@ -99,9 +99,9 @@ test.describe("HTML input security", () => {
           <svg onload="window.__htmlXss=1"></svg>
           <a href="javascript:window.__htmlXss=1">unsafe</a>
           <a href="https://jwxt.whut.edu.cn/jwapp/?term=1&amp;week=2">portal</a>
-          <table><tr><td>节次</td><td>周一</td></tr><tr><td>1-2节</td>
+          <table><tr><td>节次</td><td>周一</td><td>周二</td></tr><tr><td>1-2节</td>
             <td>&lt;img src=x onerror=alert(1)&gt; &amp; 安全课<br>第1-2周<br>测试老师<br>A101</td>
-          </tr></table>
+          <td></td></tr></table>
         </body></html>`;
 
       if (entry === "drop") {
