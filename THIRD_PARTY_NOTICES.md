@@ -9,6 +9,7 @@ terics is MIT licensed. This file records third-party dependencies and redistrib
 | `papaparse` | MIT | CSV/TSV parsing |
 | `read-excel-file` | MIT | XLSX parsing |
 | `fflate` | MIT | Bounded streaming DEFLATE validation for XLSX security preflight |
+| `dompurify` | Apache-2.0 OR MPL-2.0 | Allowlisted HTML parsing for timetable files and dropped links |
 
 ## Runtime dependencies (Python)
 

@@ -76,6 +76,62 @@ test("extracts a URL from safe HTML drag data without rendering it", async ({ pa
   expect(await page.evaluate(() => (window as unknown as { __dropXss?: number }).__dropXss ?? 0)).toBe(0);
 });
 
+test.describe("HTML input security", () => {
+  // Exercise the sanitizer even when CSP cannot block the payload.
+  test.use({ bypassCSP: true });
+
+  for (const entry of ["drop", "file"] as const) {
+    test(`${entry} input keeps scripts, handlers and external resources inactive`, async ({ page }) => {
+      const requests: string[] = [];
+      await page.route("**/security-probe/**", async (route) => {
+        requests.push(route.request().url());
+        await route.fulfill({ status: 200, body: "" });
+      });
+      const html = `
+        <html><head>
+          <meta http-equiv="refresh" content="0;url=/security-probe/navigation">
+          <link rel="stylesheet" href="/security-probe/style">
+          <script src="/security-probe/script"></script>
+        </head><body onload="window.__htmlXss=1">
+          <script>window.__htmlXss=1</script>
+          <img src="/security-probe/image" onerror="window.__htmlXss=1">
+          <iframe src="/security-probe/frame" srcdoc="<script>parent.__htmlXss=1</script>"></iframe>
+          <svg onload="window.__htmlXss=1"></svg>
+          <a href="javascript:window.__htmlXss=1">unsafe</a>
+          <a href="https://jwxt.whut.edu.cn/jwapp/?term=1&amp;week=2">portal</a>
+          <table><tr><td>节次</td><td>周一</td></tr><tr><td>1-2节</td>
+            <td>&lt;img src=x onerror=alert(1)&gt; &amp; 安全课<br>第1-2周<br>测试老师<br>A101</td>
+          </tr></table>
+        </body></html>`;
+
+      if (entry === "drop") {
+        await page.locator("#url-dropzone").evaluate((element, payload) => {
+          const transfer = new DataTransfer();
+          transfer.setData("text/html", payload);
+          element.dispatchEvent(new DragEvent("drop", {
+            bubbles: true, cancelable: true, dataTransfer: transfer,
+          }));
+        }, html);
+        await expect(page.locator("#url-result-school")).toContainText("武汉理工");
+        await expect(page.locator("#url-input")).toHaveValue("https://jwxt.whut.edu.cn/jwapp/?term=1&week=2");
+      } else {
+        await page.locator("#file-input").setInputFiles({
+          name: "untrusted.html",
+          mimeType: "text/html",
+          buffer: Buffer.from(html),
+        });
+        await expect(page.locator("#parsed-course-count")).toHaveText("1");
+        await page.locator(".course-block").first().click();
+        await expect(page.locator("#course-detail-title")).toHaveText("<img src=x onerror=alert(1)> & 安全课");
+      }
+      await page.waitForLoadState("networkidle");
+      expect(requests).toEqual([]);
+      expect(await page.evaluate(() => (window as unknown as { __htmlXss?: number }).__htmlXss ?? 0)).toBe(0);
+      await expect(page.locator("iframe,svg[onload],img[onerror]")).toHaveCount(0);
+    });
+  }
+});
+
 test("loads the HTML and XLSX samples with the same preview pipeline", async ({ page }) => {
   await page.getByRole("button", { name: /HTML \/ 青果列表/ }).click();
   await expect(page.locator("#parsed-course-count")).toHaveText("5", { timeout: 15_000 });

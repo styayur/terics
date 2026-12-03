@@ -3,6 +3,7 @@ import type { ParseIssue, ParseResult, RawCourse } from "../types";
 import { FORMAT_LABELS } from "../types";
 import { cleanCellText } from "../weeks";
 import { parseGridMatrix } from "./cell";
+import { parseSafeHtml } from "./safe-html";
 import { dedupeCourses, parseTabularRows } from "./tabular";
 
 function extractCellText(document: Document, element: Element): string {
@@ -47,11 +48,11 @@ export function parseHtml(html: string, fileName: string): ParseResult {
   if (!html.trim()) {
     throw new TericsParseError("HTML 文件为空");
   }
-  const document = new DOMParser().parseFromString(html, "text/html");
-  if (document.querySelector("parsererror")) {
+  const root = parseSafeHtml(html);
+  if (root.querySelector("parsererror")) {
     throw new TericsParseError("HTML 结构损坏，无法解析");
   }
-  const tables = Array.from(document.querySelectorAll("table")) as HTMLTableElement[];
+  const tables = Array.from(root.querySelectorAll("table"));
   if (tables.length === 0) {
     throw new TericsParseError("HTML 中没有找到 <table> 课表");
   }
@@ -62,7 +63,7 @@ export function parseHtml(html: string, fileName: string): ParseResult {
   let listDetected = false;
 
   tables.slice(0, 100).forEach((table, tableIndex) => {
-    const matrix = tableToMatrix(document, table);
+    const matrix = tableToMatrix(root.ownerDocument, table);
     if (matrix.length < 2 || matrix.every((row) => row.every((cell) => !cell.trim()))) return;
     const label = `${fileName} 表格 ${tableIndex + 1}`;
 

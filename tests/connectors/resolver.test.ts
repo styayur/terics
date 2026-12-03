@@ -97,6 +97,17 @@ describe("school resolver", () => {
 });
 
 describe("URL drag payload parser", () => {
+  it("skips active URLs and preserves escaped HTTP link parameters", () => {
+    expect(extractDroppedUrl({
+      html: `<a href="jav&#x61;script:alert(1)">unsafe</a>
+        <a href="data:text/html,unsafe">data</a>
+        <a href="https://example.edu.cn/?term=1&amp;week=2" onclick="alert(1)">portal</a>`,
+    })).toBe("https://example.edu.cn/?term=1&week=2");
+    expect(extractDroppedUrl({
+      html: '<a href="jav&#x61;script:alert(1)">unsafe</a>',
+    })).toBeNull();
+  });
+
   it("reads uri-list first, then plain text and sanitized HTML anchors", () => {
     expect(extractDroppedUrl({ uriList: "# comment\nhttps://jwxt.whut.edu.cn/path\nhttps://other" })).toBe(
       "https://jwxt.whut.edu.cn/path",
