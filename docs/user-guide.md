@@ -1,4 +1,4 @@
-# terics 用户指南（v0.6.0-rc.1）
+# terics 用户指南（v0.6.0-rc.2）
 
 本指南覆盖 URL-first 流程、扩展安装、文件回退、课程删除、Google Calendar 同步和隐私操作。
 
@@ -18,7 +18,7 @@ Resolver 只在浏览器本地检查 URL。它不会把网址发送到 terics �
 
 ## 2. 安装 Chrome / Edge 扩展
 
-1. 下载 Release 中的 `terics-extension-v0.6.0-rc.1.zip` 并解压。
+1. 下载 Release 中的 `terics-extension-v0.6.0-rc.2.zip` 并解压。
 2. 打开 Edge 的 `edge://extensions` 或 Chrome 的 `chrome://extensions`。
 3. 开启“开发人员模式”。
 4. 选择“加载解压缩的扩展”，指向解压目录。

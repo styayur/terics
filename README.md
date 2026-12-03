@@ -11,11 +11,11 @@
 
 - **Web**：<https://styayur.github.io/terics/>
 - **Repository**：<https://github.com/styayur/terics>
-- **当前候选版本**：`v0.6.0-rc.1`
-- **v0.6.0-rc.1 Release**：<https://github.com/styayur/terics/releases/tag/v0.6.0-rc.1>
+- **当前候选版本** `v0.6.0-rc.2`
+- **v0.6.0-rc.2 Release** <https://github.com/styayur/terics/releases/tag/v0.6.0-rc.2>
 - **历史版本**：`v0.1.0`、`v0.5.0-rc.1`、`v0.5.0-rc.2` 保持不变
 
-> **发布状态说明：** `v0.6.0-rc.1` 是 Release Candidate，不是 Stable。真实 WHUT 登录会话、Google OAuth Client、专用测试日历和 Calendar 网页端操作在本施工环境不可用，因此真实 Google Calendar 端到端验收仍被阻塞。自动化和本地浏览器验收已执行，但不会被冒充成真实账号验收。
+> `v0.6.0-rc.2` 是包含 HTML 导入与拖放解析 XSS 修复的安全候选版本。真实 WHUT 登录会话、Google OAuth Client、专用测试日历和 Calendar 网页端验收仍待完成，Stable 发布继续受这些现行门槛约束。详细范围见 [发行说明](docs/release-notes-v0.6.0-rc.2.md)。
 
 ## v0.6.0 重点
 
