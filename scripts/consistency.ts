@@ -1,4 +1,4 @@
-import { Window } from "happy-dom";
+import { JSDOM } from "jsdom";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -8,7 +8,7 @@ import { DEFAULT_PERIODS, TIMEZONE, type ParseResult } from "../src/core/types";
 import { parseTericsJson } from "../src/v2/exchange";
 import { buildV2Events } from "../src/v2/events";
 
-const dom = new Window();
+const dom = new JSDOM("").window;
 (globalThis as Record<string, unknown>).window = dom;
 (globalThis as Record<string, unknown>).document = dom.document;
 (globalThis as Record<string, unknown>).DOMParser = dom.DOMParser;

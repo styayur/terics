@@ -30,7 +30,7 @@ terics is MIT licensed. This file records third-party dependencies and redistrib
 | `vite` | MIT | Static Web build |
 | `vitest` | MIT | Unit tests |
 | `@playwright/test` | Apache-2.0 | Web/extension E2E |
-| `happy-dom` | MIT | DOM tests |
+| `jsdom` | MIT | DOM tests and fixture consistency checks for DOMPurify |
 | `ical.js` | MPL-2.0 | Independent ICS verification |
 | `ajv`, `ajv-formats` | MIT | JSON Schema validation |
 | `esbuild` | MIT | Extension/runtime bundles |

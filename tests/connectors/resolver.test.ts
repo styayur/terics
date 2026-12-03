@@ -1,5 +1,4 @@
-import { Window } from "happy-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { extractDroppedUrl } from "../../src/connectors/resolver/drop";
 import { resolveSchoolUrl } from "../../src/connectors/resolver/resolver";
 import {
@@ -7,11 +6,6 @@ import {
   hostMatchesDomain,
   validatePortalUrl,
 } from "../../src/connectors/resolver/url-validator";
-
-beforeEach(() => {
-  const window = new Window();
-  (globalThis as Record<string, unknown>).DOMParser = window.DOMParser;
-});
 
 describe("portal URL validator", () => {
   it("accepts HTTP(S), normalizes IDN and strips fragments", () => {

@@ -1,4 +1,4 @@
-import { Window } from "happy-dom";
+import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { createWiseduAdapter } from "../../src/connectors/vendors/wisedu";
 import type { ConnectorContext, SemesterSelection } from "../../src/v2/types";
@@ -12,7 +12,7 @@ const semester: SemesterSelection = {
 };
 
 function context(): ConnectorContext {
-  const window = new Window({ url: "https://example.edu.cn/jwapp/sys/homeapp/index.do" });
+  const { window } = new JSDOM("", { url: "https://example.edu.cn/jwapp/sys/homeapp/index.do" });
   window.document.documentElement.innerHTML = "<body>EMAP jwapp 学生课表</body>";
   return {
     url: new URL("https://example.edu.cn/jwapp/sys/homeapp/index.do"),

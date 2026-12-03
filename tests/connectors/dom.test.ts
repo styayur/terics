@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Window } from "happy-dom";
+import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { createQingguoAdapter } from "../../src/connectors/vendors/qingguo";
 import { createQiangzhiAdapter } from "../../src/connectors/vendors/qiangzhi";
@@ -11,8 +11,7 @@ const semester: SemesterSelection = { academicYear: "2026-2027", termCode: "1", 
 
 function contextFromFile(file: string, url: string): ConnectorContext {
   const html = readFileSync(resolve(file), "utf8");
-  const window = new Window({ url });
-  window.document.write(html);
+  const { window } = new JSDOM(html, { url });
   return {
     url: new URL(url),
     document: window.document as unknown as Document,
