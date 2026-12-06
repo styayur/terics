@@ -1,18 +1,22 @@
 # Data Flow
 
-## Web file import
+## Web workspace import
 
 ```text
-Local file
+Local file(s)
   -> browser File API
-  -> content sniffing
-  -> parser adapter
-  -> normalized course/meeting model
+  -> security caps + content sniffing
+  -> ICS raw tree OR CSV/HTML/XLSX/terics JSON conversion
+  -> merge plan (duplicate file / duplicate UID / UID conflict)
   -> preview
-  -> ICS Blob download
+  -> apply atomically to CalendarDocument
+  -> IndexedDB (terics-workbench/current)
+  -> week grid / grouped list / inspector
+  -> undoable edits, groups, deletion
+  -> export all/selected ICS or workspace JSON
 ```
 
-No file bytes leave the browser.
+No file bytes leave the browser. Original bytes are kept in the local workspace and can be downloaded back; export never overwrites them.
 
 ## Extension extraction
 

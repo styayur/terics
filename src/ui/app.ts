@@ -1,0 +1,1166 @@
+import { APP_VERSION } from "../core/types";
+import { addDaysIso, mondayOfIso } from "../core/dates";
+import { CalendarWorkspace } from "../calendar/workspace";
+import { documentEventCount } from "../calendar/document";
+import { planEdit, planDeletion } from "../calendar/edit";
+import { planMerge, type IncomingBundle } from "../calendar/merge";
+import { eventKeysForOccurrences } from "../calendar/project";
+import { serializeDocument, serializeSourceCalendar, suggestedDocumentFileName } from "../calendar/serialize";
+import { loadWorkspace, saveWorkspace, serializeWorkspaceFile } from "../calendar/storage";
+import type {
+  CalendarSource,
+  DocumentSettings,
+  EditFieldSet,
+  EditPlan,
+  MergeConflictResolution,
+  Occurrence,
+  ProjectionResult,
+} from "../calendar/types";
+import { importTimetableV2 } from "../calendar/import";
+import { prepareImportFiles, type PrepareResult } from "./import-flow";
+import { renderWeekRuler, renderWeek, maxSelectableWeek, currentWeek, type WeekHandlers } from "./week";
+import { renderList, type ListHandlers } from "./list";
+import { renderInspector } from "./inspector";
+import { openSettingsDialog } from "./settings";
+import { openGoogleSyncDialog } from "./google-sync";
+import { confirmDialog, promptDialog, showDialog, showToast } from "./dialogs";
+import { downloadText, el, formatDate, qs } from "./dom";
+import { claimHandoffFromLocation } from "../extension/web-claim";
+import { readTericsHash } from "../v2/exchange";
+import type { NormalizedTimetableV2 } from "../v2/types";
+import { resolveSchoolUrl } from "../connectors/resolver/resolver";
+
+type ViewMode = "week" | "list";
+
+const workspace = new CalendarWorkspace();
+let viewMode: ViewMode = "week";
+let week = 1;
+let selected = new Set<string>();
+let expandedSeries = new Set<string>();
+let inspectorOpen = false;
+let filterQuery = "";
+let menuOpen = false;
+let importing = false;
+let persistTimer: number | undefined;
+
+const byId = <T extends HTMLElement = HTMLElement>(selector: string): T => qs<T>(selector);
+const fileInput = qs<HTMLInputElement>("#file-input");
+const versionLabel = qs("#version-label");
+const saveState = qs("#save-state");
+const undoButton = qs<HTMLButtonElement>("#undo-button");
+const redoButton = qs<HTMLButtonElement>("#redo-button");
+const menuButton = qs<HTMLButtonElement>("#menu-button");
+const appMenu = qs<HTMLElement>("#app-menu");
+const exportSelectedMenu = qs<HTMLButtonElement>("#menu-export-selected");
+const emptyView = byId("#empty-view");
+const workbenchView = byId("#workbench-view");
+const docTitle = byId("#doc-title");
+const docMeta = byId("#doc-meta");
+const weekLabel = byId("#week-label");
+const prevWeek = qs<HTMLButtonElement>("#prev-week");
+const nextWeek = qs<HTMLButtonElement>("#next-week");
+const weekRulerHost = byId("#week-ruler");
+const weekHost = byId("#week-host");
+const listHost = byId("#list-host");
+const weekPanel = byId("#week-panel");
+const listPanel = byId("#list-panel");
+const weekEmpty = byId("#week-empty");
+const weekNav = byId("#week-nav");
+const conflictBanner = byId("#conflict-banner");
+const conflictText = byId("#conflict-text");
+const selectionBar = byId("#selection-bar");
+const selectionCount = byId("#selection-count");
+const contextMenu = byId("#context-menu");
+const dropOverlay = byId("#drop-overlay");
+const filterInput = qs<HTMLInputElement>("#filter-input");
+
+versionLabel.textContent = `v${APP_VERSION}`;
+
+function currentProjection(): ProjectionResult {
+  return workspace.snapshot;
+}
+
+function occurrencesFor(selectedKeys: ReadonlySet<string>): Occurrence[] {
+  return currentProjection().occurrences.filter((occurrence) => selectedKeys.has(occurrence.key));
+}
+
+function pruneSelection(): void {
+  const valid = new Set(currentProjection().occurrences.map((occurrence) => occurrence.key));
+  for (const key of [...selected]) if (!valid.has(key)) selected.delete(key);
+}
+
+function filterOccurrences(projection: ProjectionResult): ProjectionResult {
+  const query = filterQuery.trim().toLowerCase();
+  if (!query) return projection;
+  const occurrences = projection.occurrences.filter((occurrence) =>
+    [occurrence.summary, occurrence.location, occurrence.teacher, occurrence.sourceTitle]
+      .filter(Boolean)
+      .some((value) => value!.toLowerCase().includes(query)),
+  );
+  return { ...projection, occurrences };
+}
+
+function schedulePersist(): void {
+  window.clearTimeout(persistTimer);
+  persistTimer = window.setTimeout(() => {
+    saveState.textContent = "保存中…";
+    saveWorkspace(workspace.document)
+      .then(() => {
+        saveState.textContent = `已保存到本机 · 修订 ${workspace.document.revision}`;
+      })
+      .catch((error: unknown) => {
+        saveState.textContent = "本机保存失败";
+        showToast(error instanceof Error ? error.message : String(error), "error");
+      });
+  }, 350);
+}
+
+function render(): void {
+  pruneSelection();
+  const doc = workspace.document;
+  const projection = currentProjection();
+  const hasContent = doc.sources.length > 0;
+  emptyView.hidden = hasContent;
+  workbenchView.hidden = !hasContent;
+  document.body.classList.toggle("is-empty", !hasContent);
+
+  undoButton.disabled = !workspace.canUndo;
+  redoButton.disabled = !workspace.canRedo;
+  undoButton.title = workspace.undoLabel ? `撤销：${workspace.undoLabel} (Ctrl+Z)` : "撤销 (Ctrl+Z)";
+  redoButton.title = workspace.redoLabel ? `重做：${workspace.redoLabel} (Ctrl+Shift+Z)` : "重做 (Ctrl+Shift+Z)";
+  exportSelectedMenu.disabled = selected.size === 0;
+
+  if (!hasContent) {
+    selectionBar.hidden = true;
+    conflictBanner.hidden = true;
+    closeInspector();
+    renderMenu();
+    return;
+  }
+
+  const maxWeek = maxSelectableWeek(doc, projection);
+  week = Math.max(1, Math.min(maxWeek, week));
+  docTitle.textContent = doc.settings.title || "我的课表";
+  docMeta.textContent = `${doc.sources.length} 个来源 · ${projection.occurrences.length} 个发生事件 · ${doc.groups.length} 个课程组 · 学期开始 ${doc.settings.semesterStart}`;
+
+  const weekStart = addDaysIso(mondayOfIso(doc.settings.semesterStart), (week - 1) * 7);
+  const weekEnd = addDaysIso(weekStart, 6);
+  weekLabel.textContent = `第 ${week} 周 · ${formatDate(weekStart)}–${formatDate(weekEnd)}`;
+  prevWeek.disabled = week <= 1;
+  nextWeek.disabled = week >= maxWeek;
+
+  qs<HTMLButtonElement>("#view-week").classList.toggle("is-active", viewMode === "week");
+  qs<HTMLButtonElement>("#view-list").classList.toggle("is-active", viewMode === "list");
+  qs<HTMLButtonElement>("#view-week").setAttribute("aria-selected", String(viewMode === "week"));
+  qs<HTMLButtonElement>("#view-list").setAttribute("aria-selected", String(viewMode === "list"));
+  weekPanel.hidden = viewMode !== "week";
+  listPanel.hidden = viewMode !== "list";
+  weekNav.hidden = viewMode !== "week";
+
+  const filtered = filterOccurrences(projection);
+  weekRulerHost.replaceChildren(renderWeekRuler(doc, projection, week, weekHandlers));
+
+  if (viewMode === "week") {
+    weekHost.replaceChildren(renderWeek(doc, filtered, { week, today: new Date() }, selected, weekHandlers));
+    const dates = new Set(Array.from({ length: 7 }, (_, index) => addDaysIso(weekStart, index)));
+    const hasWeekEvents = filtered.occurrences.some((occurrence) => dates.has(occurrence.start.date));
+    weekEmpty.hidden = hasWeekEvents;
+    listHost.replaceChildren();
+  } else {
+    listHost.replaceChildren(renderList(doc, filtered, selected, listHandlers));
+    weekHost.replaceChildren();
+    weekEmpty.hidden = true;
+  }
+
+  const conflicts = projection.conflicts.length;
+  conflictBanner.hidden = conflicts === 0;
+  if (conflicts > 0) {
+    conflictText.textContent = `检测到 ${conflicts} 组时间冲突`;
+  }
+
+  selectionBar.hidden = selected.size === 0;
+  selectionCount.textContent = `已选 ${selected.size} 个事件`;
+
+  if (inspectorOpen && selected.size > 0) {
+    const current = document.getElementById("inspector");
+    const node = renderInspector({
+      doc,
+      projection,
+      selected: occurrencesFor(selected),
+      handlers: inspectorHandlers,
+    });
+    node.hidden = false;
+    current?.replaceWith(node);
+  } else {
+    closeInspector();
+  }
+  renderMenu();
+}
+
+function closeInspector(): void {
+  inspectorOpen = false;
+  const current = document.getElementById("inspector") as HTMLElement | null;
+  if (current) current.hidden = true;
+}
+
+function renderMenu(): void {
+  appMenu.hidden = !menuOpen;
+  menuButton.setAttribute("aria-expanded", String(menuOpen));
+  exportSelectedMenu.disabled = selected.size === 0;
+}
+
+function openInspector(): void {
+  if (selected.size === 0) {
+    showToast("请先选择事件");
+    return;
+  }
+  inspectorOpen = true;
+  render();
+  window.requestAnimationFrame(() => {
+    const focus = document.getElementById("inspector-summary") as HTMLElement | null;
+    focus?.focus();
+  });
+}
+
+function toggleMenu(force?: boolean): void {
+  menuOpen = force ?? !menuOpen;
+  renderMenu();
+}
+
+function handleOccurrenceSelect(occurrence: Occurrence, event: MouseEvent): void {
+  if (event.shiftKey || event.ctrlKey || event.metaKey) {
+    if (selected.has(occurrence.key)) selected.delete(occurrence.key);
+    else selected.add(occurrence.key);
+  } else {
+    selected = new Set([occurrence.key]);
+  }
+  render();
+}
+
+function handleSeriesSelect(series: Occurrence[], event: MouseEvent): void {
+  const keys = series.map((occurrence) => occurrence.key);
+  const allSelected = keys.every((key) => selected.has(key));
+  if (event.shiftKey || event.ctrlKey || event.metaKey) {
+    for (const key of keys) {
+      if (allSelected) selected.delete(key);
+      else selected.add(key);
+    }
+  } else {
+    selected = new Set(keys);
+  }
+  render();
+}
+
+function openInspectorFor(occurrence: Occurrence): void {
+  const projection = currentProjection();
+  let group = [occurrence];
+  if (occurrence.meetingId) {
+    group = projection.occurrences.filter(
+      (item) => item.sourceId === occurrence.sourceId && item.meetingId === occurrence.meetingId,
+    );
+  } else if (occurrence.recurring) {
+    group = projection.occurrences.filter(
+      (item) => item.sourceId === occurrence.sourceId && item.uid === occurrence.uid,
+    );
+  }
+  selected = new Set(group.map((item) => item.key));
+  inspectorOpen = true;
+  render();
+}
+
+const weekHandlers: WeekHandlers = {
+  onSelect: handleOccurrenceSelect,
+  onOpen: openInspectorFor,
+  onContext: openContextMenu,
+  onWeekChange: (nextWeek) => {
+    week = nextWeek;
+    render();
+  },
+};
+
+const listHandlers: ListHandlers = {
+  onSelectSeries: handleSeriesSelect,
+  onSelect: handleOccurrenceSelect,
+  onOpen: openInspectorFor,
+  onContext: openContextMenu,
+  onToggleSeries: (key) => {
+    if (expandedSeries.has(key)) expandedSeries.delete(key);
+    else expandedSeries.add(key);
+    render();
+  },
+  expanded: expandedSeries,
+};
+
+const inspectorHandlers = {
+  onSave: saveEdit,
+  onDelete: requestDelete,
+  onAssignGroup: (groupId: string | undefined) => assignGroup(groupId),
+  onCreateGroup: () => createGroupForSelection(),
+  onClose: () => {
+    closeInspector();
+    render();
+  },
+};
+
+function saveEdit(fields: EditFieldSet): void {
+  if (Object.keys(fields).length === 0) {
+    showToast("没有需要保存的修改");
+    return;
+  }
+  let plan: EditPlan;
+  try {
+    plan = planEdit(workspace.document, currentProjection(), selected, fields);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error");
+    return;
+  }
+  if (plan.blocked.length > 0) {
+    showToast(plan.blocked[0]!.reason, "error");
+    return;
+  }
+  const apply = (): void => {
+    try {
+      const count = workspace.edit(plan, fields);
+      showToast(`已更新 ${count} 个事件（可撤销）`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), "error");
+    }
+  };
+  if (plan.eventCount > 1 || plan.warnings.length > 0) {
+    const details = el("div", { class: "confirm-body" });
+    details.append(
+      el("p", { text: `将修改 ${plan.eventCount} 个 VEVENT，其中 ${plan.seriesCount} 个是重复系列的主事件或例外。` }),
+      el("ul", { class: "sync-warnings" }, plan.warnings.map((warning) => el("li", { text: warning }))),
+      el("p", { class: "field-hint", text: "重复系列的整体修改会影响该系列在学期内的所有发生实例。" }),
+    );
+    void confirmDialog({
+      title: "确认编辑范围",
+      message: "批量或系列编辑会写入 VEVENT 主事件。",
+      details,
+      confirmLabel: "应用修改",
+    }).then((ok) => {
+      if (ok) apply();
+    });
+    return;
+  }
+  apply();
+}
+
+function requestDelete(): void {
+  if (selected.size === 0) return;
+  const plan = planDeletion(workspace.document, currentProjection(), selected);
+  if (plan.eventCount === 0) {
+    showToast("选中事件已不存在", "error");
+    return;
+  }
+  const details = el("div", { class: "confirm-body" });
+  const list = el("ul", { class: "sync-warnings" });
+  list.append(el("li", { text: `将从工作区移除 ${plan.eventCount} 个 VEVENT（覆盖 ${plan.occurrenceKeys.length} 个发生事件）` }));
+  if (plan.dateRange) list.append(el("li", { text: `日期范围：${plan.dateRange.from} 至 ${plan.dateRange.to}` }));
+  if (plan.groupTitles.length > 0) list.append(el("li", { text: `涉及课程组：${plan.groupTitles.join("、")}` }));
+  list.append(el("li", { text: "原始文件备份仍保留在数据源中；删除可通过撤销恢复。" }));
+  details.append(el("p", { text: "删除会直接修改本地 ICS 文档中的 VEVENT，不会改动你的原始备份文件。" }), list);
+  void confirmDialog({
+    title: "删除选中事件",
+    message: `确定删除 ${plan.eventCount} 个事件吗？`,
+    details,
+    confirmLabel: "删除",
+    danger: true,
+  }).then((ok) => {
+    if (!ok) return;
+    const removed = workspace.remove(plan);
+    selected.clear();
+    inspectorOpen = false;
+    showToast(`已删除 ${removed} 个事件（可撤销）`);
+  });
+}
+
+function assignGroup(groupId: string | undefined): void {
+  if (selected.size === 0) {
+    showToast("请先选择事件");
+    return;
+  }
+  try {
+    const result = workspace.assignGroup(selected, groupId);
+    const skipped = result.skipped.length > 0 ? `，${result.skipped.length} 个事件跳过` : "";
+    showToast(`已更新 ${result.updated} 个事件的分组${skipped}`);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error");
+  }
+}
+
+function createGroupForSelection(): void {
+  void promptDialog({
+    title: "新建课程组",
+    label: "课程组名称",
+    placeholder: "例如：必修 / 专业选修 / 实验",
+    confirmLabel: "创建",
+  }).then((title) => {
+    if (!title) return;
+    try {
+      const groupId = workspace.addGroup(title);
+      if (selected.size > 0) {
+        const result = workspace.assignGroup(selected, groupId);
+        showToast(`已创建「${title}」并加入 ${result.updated} 个事件`);
+      } else {
+        showToast(`已创建课程组「${title}」`);
+      }
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), "error");
+    }
+  });
+}
+
+function openGroupDialog(): void {
+  if (selected.size === 0) {
+    showToast("请先选择事件");
+    return;
+  }
+  const doc = workspace.document;
+  const body = el("div", { class: "settings-body" });
+  const select = el("select", { class: "select-input", attrs: { id: "group-select" } });
+  select.append(el("option", { attrs: { value: "" }, text: "移出课程组" }));
+  for (const group of doc.groups) select.append(el("option", { attrs: { value: group.id }, text: group.title }));
+  const input = el("input", {
+    class: "text-input",
+    attrs: { type: "text", maxlength: 80, placeholder: "或输入新组名称", id: "group-new" },
+  });
+  body.append(
+    el("p", { class: "dialog-desc", text: `将 ${selected.size} 个选中事件调整分组。外部 ICS 不会按名称自动合并。` }),
+    el("label", { class: "field" }, [el("span", { class: "field-label", text: "现有课程组" }), select]),
+    el("label", { class: "field" }, [el("span", { class: "field-label", text: "新建课程组" }), input]),
+  );
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("取消", "secondary-button", () => handle.close()),
+    actionButton("应用分组", "primary-button", () => {
+      const newTitle = input.value.trim();
+      try {
+        const groupId = newTitle ? workspace.addGroup(newTitle) : select.value || undefined;
+        const result = workspace.assignGroup(selected, groupId);
+        showToast(`已更新 ${result.updated} 个事件的分组`);
+        handle.close();
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+      }
+    }),
+  ]);
+  handle = showDialog({ title: "调整课程组", body, footer });
+}
+
+function openContextMenu(occurrence: Occurrence, event: MouseEvent): void {
+  if (!selected.has(occurrence.key)) {
+    selected = new Set([occurrence.key]);
+    render();
+  }
+  contextMenu.replaceChildren();
+  const addItem = (label: string, action: () => void, danger = false): void => {
+    const item = el("button", { text: label, attrs: { type: "button", role: "menuitem" } });
+    if (danger) item.classList.add("danger");
+    item.addEventListener("click", () => {
+      closeContextMenu();
+      action();
+    });
+    contextMenu.append(item);
+  };
+  addItem("查看与编辑", openInspector);
+  addItem("调整课程组…", openGroupDialog);
+  if (occurrencesFor(selected).some((item) => item.groupId)) {
+    addItem("移出课程组", () => assignGroup(undefined));
+  }
+  addItem("导出选中事件", () => exportIcs("selected"));
+  addItem("删除事件…", requestDelete, true);
+  contextMenu.hidden = false;
+  const width = contextMenu.offsetWidth;
+  const height = contextMenu.offsetHeight;
+  contextMenu.style.left = `${Math.max(6, Math.min(event.clientX, window.innerWidth - width - 8))}px`;
+  contextMenu.style.top = `${Math.max(6, Math.min(event.clientY, window.innerHeight - height - 8))}px`;
+}
+
+function closeContextMenu(): void {
+  contextMenu.hidden = true;
+}
+
+function openWeekInfo(): void {
+  const doc = workspace.document;
+  const projection = currentProjection();
+  const weekStart = addDaysIso(mondayOfIso(doc.settings.semesterStart), (week - 1) * 7);
+  const start = weekStart;
+  const end = addDaysIso(weekStart, 6);
+  const occurrences = projection.occurrences.filter((occurrence) => occurrence.start.date >= start && occurrence.start.date <= end);
+  const conflicts = projection.conflicts.filter((conflict) => conflict.date >= start && conflict.date <= end);
+  const body = el("div", { class: "settings-body" });
+  const summary = el("dl", { class: "meta-grid" });
+  summary.append(
+    el("dt", { text: "日期" }),
+    el("dd", { text: `${start} 至 ${end}` }),
+    el("dt", { text: "发生事件" }),
+    el("dd", { text: String(occurrences.length) }),
+    el("dt", { text: "时间冲突" }),
+    el("dd", { text: String(conflicts.length) }),
+  );
+  body.append(summary);
+  if (occurrences.length === 0) {
+    body.append(el("p", { class: "empty-note", text: "这一周没有事件。" }));
+  } else {
+    const list = el("ul", { class: "sync-warnings" });
+    for (const occurrence of occurrences.slice(0, 30)) {
+      list.append(
+        el("li", {
+          text: `${occurrence.start.date.slice(5)} ${occurrence.start.time || "全天"} · ${occurrence.summary}${occurrence.location ? ` · ${occurrence.location}` : ""}`,
+        }),
+      );
+    }
+    if (occurrences.length > 30) list.append(el("li", { text: `…另有 ${occurrences.length - 30} 个事件` }));
+    body.append(list);
+  }
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("关闭", "secondary-button", () => handle.close()),
+  ]);
+  handle = showDialog({ title: `第 ${week} 周概览`, body, footer });
+}
+
+function showConflicts(): void {
+  const keys = new Set(currentProjection().conflicts.flatMap((conflict) => conflict.keys));
+  if (keys.size === 0) {
+    showToast("没有检测到时间冲突");
+    return;
+  }
+  selected = keys;
+  inspectorOpen = true;
+  viewMode = "list";
+  render();
+  showToast(`已选中 ${keys.size} 个冲突事件；可在检查器中批量调整`);
+}
+
+function exportIcs(mode: "all" | "selected"): void {
+  const doc = workspace.document;
+  if (doc.sources.length === 0) {
+    showToast("还没有可导出的事件", "error");
+    return;
+  }
+  let keys: Set<string> | undefined;
+  if (mode === "selected") {
+    if (selected.size === 0) {
+      showToast("请先选择要导出的事件", "error");
+      return;
+    }
+    keys = eventKeysForOccurrences(currentProjection().occurrences, selected);
+    if (keys.size === 0) {
+      showToast("选中事件没有可导出的 VEVENT", "error");
+      return;
+    }
+  }
+  try {
+    const result = serializeDocument(doc, mode === "selected" ? { mode: "selected", selectedEventKeys: keys } : { mode: "all" });
+    if (result.eventCount === 0) {
+      showToast("没有可导出的事件", "error");
+      return;
+    }
+    const base = suggestedDocumentFileName(doc);
+    const fileName = mode === "selected" ? base.replace(/\.ics$/i, "-选中.ics") : base;
+    downloadText(fileName, result.text, "text/calendar;charset=utf-8");
+    showToast(`已导出 ${result.eventCount} 个事件`);
+    if (result.warnings.length > 0) showWarnings("导出提示", result.warnings);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error");
+  }
+}
+
+function actionButton(label: string, className: string, onClick: () => void | Promise<void>): HTMLButtonElement {
+  const node = el("button", { class: className, text: label, attrs: { type: "button" } });
+  node.addEventListener("click", () => void onClick());
+  return node;
+}
+
+function showWarnings(title: string, warnings: string[]): void {
+  let handle: ReturnType<typeof showDialog>;
+  const body = el("div", { class: "settings-body" });
+  const list = el("ul", { class: "sync-warnings" });
+  for (const warning of warnings) list.append(el("li", { text: warning }));
+  body.append(list);
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("关闭", "secondary-button", () => handle.close()),
+  ]);
+  handle = showDialog({ title, body, footer });
+}
+
+function saveWorkspaceFile(): void {
+  const doc = workspace.document;
+  if (doc.sources.length === 0) {
+    showToast("工作区为空，没有可保存的内容", "error");
+    return;
+  }
+  try {
+    const text = serializeWorkspaceFile(doc);
+    const safe = (doc.settings.title || "terics").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60);
+    downloadText(`${safe}-workspace.json`, text, "application/json");
+    showToast("已下载工作区 JSON（含原始备份）");
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error");
+  }
+}
+
+function pickFiles(): void {
+  fileInput.value = "";
+  fileInput.click();
+}
+
+function importOptions() {
+  const settings = workspace.document.settings;
+  return {
+    semesterStart: settings.semesterStart,
+    teachingWeeks: settings.teachingWeeks,
+    timezone: settings.timezone,
+    alarmMinutes: settings.alarmMinutes,
+  };
+}
+
+async function handleFiles(files: File[]): Promise<void> {
+  if (importing || files.length === 0) return;
+  importing = true;
+  toggleMenu(false);
+  saveState.textContent = `正在解析 ${files.length} 个文件…`;
+  try {
+    const result = await prepareImportFiles(files, importOptions());
+    await handlePrepared(result);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error");
+  } finally {
+    importing = false;
+    saveState.textContent = `本地工作台 · 修订 ${workspace.document.revision}`;
+  }
+}
+
+async function handlePrepared(result: PrepareResult): Promise<void> {
+  if (result.workspaceCandidate) {
+    const candidate = result.workspaceCandidate;
+    const ok = await confirmDialog({
+      title: "打开工作区文件？",
+      message: "该 JSON 是完整的 terics 工作区，打开后会替换当前文档（当前文档可撤销恢复）。",
+      details: el("ul", { class: "sync-warnings" }, [
+        el("li", { text: `来源：${candidate.sources.length} 个` }),
+        el("li", { text: `事件：${documentEventCount(candidate)} 个` }),
+        el("li", { text: `修订：${candidate.revision}` }),
+      ]),
+      confirmLabel: "打开工作区",
+    });
+    if (!ok) {
+      if (result.prepared.bundles.length === 0) return;
+    } else {
+      workspace.replaceDocument(candidate, "打开工作区");
+      selected.clear();
+      expandedSeries.clear();
+      inspectorOpen = false;
+      week = currentWeek(candidate);
+      showToast("已打开工作区");
+      return;
+    }
+  }
+
+  if (result.prepared.bundles.length === 0) {
+    if (result.errors.length === 0) showToast("没有发现可导入的事件", "error");
+    else showWarnings("文件未导入", result.errors);
+    return;
+  }
+  await previewMerge(result.prepared.bundles, result.prepared.labels, result.prepared.semesterStart, result.prepared.timetable, result.errors);
+}
+
+async function previewMerge(
+  bundles: IncomingBundle[],
+  labels: string[],
+  semesterStart: string | undefined,
+  timetable: NormalizedTimetableV2 | undefined,
+  errors: string[],
+): Promise<void> {
+  const plan = planMerge(workspace.document, bundles);
+  const body = el("div", { class: "settings-body" });
+  const summary = el("dl", { class: "meta-grid" });
+  summary.append(
+    el("dt", { text: "待导入文件" }),
+    el("dd", { text: labels.join("、") }),
+    el("dt", { text: "事件总数" }),
+    el("dd", { text: String(plan.eventCount) }),
+    el("dt", { text: "预计新增" }),
+    el("dd", { text: String(plan.newEventCount) }),
+    el("dt", { text: "重复文件" }),
+    el("dd", { text: plan.duplicateFileHashes.length === 0 ? "无" : `${plan.duplicateFileHashes.length} 个（内容相同，将跳过）` }),
+  );
+  body.append(summary);
+
+  if (errors.length > 0) {
+    const errorBox = el("div", { class: "sync-warning-box" });
+    errorBox.append(el("h4", { text: "部分文件未导入" }), el("ul", { class: "sync-warnings" }, errors.map((error) => el("li", { text: error }))));
+    body.append(errorBox);
+  }
+
+  if (plan.duplicates.length > 0) {
+    const duplicates = el("div", { class: "sync-warning-box" });
+    duplicates.append(el("h4", { text: `同一文件内的重复事件（${plan.duplicates.length} 个，将跳过）` }));
+    duplicates.append(
+      el("ul", { class: "sync-warnings" }, plan.duplicates.slice(0, 8).map((duplicate) => el("li", { text: `${duplicate.summary} · ${duplicate.date} · ${duplicate.uid}` }))),
+    );
+    if (plan.duplicates.length > 8) duplicates.append(el("p", { class: "field-hint", text: `…另有 ${plan.duplicates.length - 8} 个重复事件` }));
+    body.append(duplicates);
+  }
+
+  let resolution: MergeConflictResolution = "skip";
+  if (plan.conflicts.length > 0) {
+    const conflictBox = el("div", { class: "sync-conflict-box" });
+    conflictBox.append(el("h4", { text: `UID 冲突（${plan.conflicts.length} 个）` }));
+    const list = el("ul", { class: "sync-conflicts" });
+    for (const conflict of plan.conflicts.slice(0, 8)) {
+      list.append(el("li", { text: `${conflict.summary} · ${conflict.date} · 现有「${conflict.existingSummary}」` }));
+    }
+    if (plan.conflicts.length > 8) list.append(el("li", { text: `…另有 ${plan.conflicts.length - 8} 个冲突` }));
+    const select = el("select", { class: "select-input", attrs: { id: "merge-resolution" } });
+    select.append(
+      el("option", { attrs: { value: "skip" }, text: "跳过冲突事件（推荐）" }),
+      el("option", { attrs: { value: "replace" }, text: "用导入文件替换现有事件" }),
+      el("option", { attrs: { value: "rename" }, text: "保留两者，为导入事件生成新 UID" }),
+    );
+    select.addEventListener("change", () => {
+      resolution = select.value as MergeConflictResolution;
+    });
+    conflictBox.append(list, el("label", { class: "field" }, [el("span", { class: "field-label", text: "冲突处理" }), select]));
+    body.append(conflictBox);
+  }
+
+  if (bundles.some((bundle) => bundle.source.warnings.length > 0)) {
+    const warnings = el("div", { class: "sync-warning-box" });
+    warnings.append(el("h4", { text: "导入提示" }));
+    const list = el("ul", { class: "sync-warnings" });
+    for (const bundle of bundles) for (const warning of bundle.source.warnings) list.append(el("li", { text: warning }));
+    warnings.append(list);
+    body.append(warnings);
+  }
+
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("取消", "secondary-button", () => handle.close()),
+    actionButton(`导入 ${plan.newEventCount} 个新事件`, "primary-button", async () => {
+      try {
+        const wasEmpty = workspace.document.sources.length === 0;
+        const run = workspace.merge(bundles, resolution);
+        if (wasEmpty) {
+          const patch: Partial<DocumentSettings> = {};
+          if (semesterStart) patch.semesterStart = semesterStart;
+          if (timetable?.term.termName) patch.title = timetable.term.termName;
+          if (Object.keys(patch).length > 0) workspace.updateSettings(patch);
+          week = currentWeek(workspace.document);
+        }
+        handle.close();
+        selected.clear();
+        inspectorOpen = false;
+        const added = run.applied.addedEvents;
+        const skipped = run.applied.skippedEvents;
+        showToast(added > 0 ? `已导入 ${added} 个事件${skipped > 0 ? `，跳过 ${skipped} 个重复` : ""}` : "没有新增事件（重复文件或重复 UID 已跳过）");
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+      }
+    }),
+  ]);
+  handle = showDialog({
+    title: "导入预览",
+    description: "导入不会强制把第三方 ICS 改成 Schema 2.0；原始事件行会保留。",
+    body,
+    footer,
+    className: "merge-dialog",
+  });
+}
+
+async function loadSample(): Promise<void> {
+  if (importing) return;
+  try {
+    const response = await fetch("./samples/csv-sample.csv");
+    if (!response.ok) throw new Error(`示例文件加载失败（HTTP ${response.status}）`);
+    const text = await response.text();
+    const file = new File([text], "csv-sample.csv", { type: "text/csv" });
+    await handleFiles([file]);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error");
+  }
+}
+
+function downloadSource(source: CalendarSource): void {
+  try {
+    if (source.backup) {
+      const binary = atob(source.backup.base64);
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      const blob = new Blob([bytes], { type: source.backup.mime || "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = source.backup.fileName || `${source.title}.ics`;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2_000);
+      return;
+    }
+    const text = serializeSourceCalendar(source);
+    downloadText(`${source.title || "source"}.ics`, text, "text/plain;charset=utf-8");
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error");
+  }
+}
+
+function openSettings(): void {
+  if (workspace.document.sources.length === 0) {
+    showToast("先导入课表，再调整学期与数据源", "error");
+    return;
+  }
+  openSettingsDialog(workspace.document, {
+    onApply: (settings) => workspace.updateSettings(settings),
+    onRemoveSource: async (sourceId) => {
+      const source = workspace.document.sources.find((entry) => entry.id === sourceId);
+      if (!source) return false;
+      const ok = await confirmDialog({
+        title: "移除数据源？",
+        message: `将移除「${source.title}」及其 ${source.stats.events} 个事件；可通过撤销恢复。`,
+        details: el("p", { class: "field-hint", text: "原始文件如果已下载则不受影响；工作区内的备份会随数据源一起移除。" }),
+        confirmLabel: "移除",
+        danger: true,
+      });
+      if (!ok) return false;
+      const removed = workspace.removeSource(sourceId);
+      if (removed) showToast("已移除数据源（可撤销）");
+      return removed;
+    },
+    onDownloadSource: downloadSource,
+  });
+}
+
+function openAbout(): void {
+  const body = el("div", { class: "settings-body" });
+  const list = el("ul", { class: "sync-warnings" });
+  for (const text of [
+    "课程表文件只在当前浏览器中解析、编辑并保存到 IndexedDB；没有账号、遥测、广告或远程文件存储。",
+    "ICS 原文按行保留在本地文档中；导出时尽可能保留 UID、RRULE、RECURRENCE-ID、VALARM、TZID、X-* 与未知合法属性。",
+    "复杂重复规则的单次编辑、按周编辑和增量 diff 计划在 v0.8.0 / v0.9.0，本版本只提供整体系列编辑。",
+    "Google Calendar 同步是可选的，需要你主动连接并预览确认；不会自动删除或覆盖手动修改。",
+  ]) {
+    list.append(el("li", { text }));
+  }
+  body.append(
+    el("p", { class: "dialog-desc", text: `terics 课序 v${APP_VERSION} · MIT License` }),
+    list,
+    el("p", {
+      class: "field-hint",
+      text: "源码与问题反馈：github.com/styayur/terics。此页面是静态站点，可离线使用；Google OAuth 与真实教务会话属于外部依赖。",
+    }),
+  );
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("关闭", "secondary-button", () => handle.close()),
+  ]);
+  handle = showDialog({ title: "关于与隐私", body, footer });
+}
+
+function openUrlDialog(): void {
+  const body = el("div", { class: "settings-body" });
+  const input = el("input", {
+    class: "text-input",
+    attrs: { type: "url", inputmode: "url", spellcheck: "false", placeholder: "https://jwxt.example.edu.cn/…", id: "url-input" },
+  });
+  const result = el("div", { class: "settings-sources", attrs: { hidden: true, "aria-live": "polite" } });
+  const recognize = actionButton("识别学校", "primary-button", () => {
+      try {
+        const resolution = resolveSchoolUrl(input.value.trim());
+        result.replaceChildren();
+        const summary = el("dl", { class: "meta-grid" });
+        summary.append(
+          el("dt", { text: "学校" }),
+          el("dd", { text: resolution.schoolName ?? "未识别" }),
+          el("dt", { text: "系统" }),
+          el("dd", { text: resolution.vendorLabel ?? resolution.vendor ?? "未知" }),
+          el("dt", { text: "Connector" }),
+          el("dd", { text: resolution.connectorId ?? "generic-dom" }),
+          el("dt", { text: "置信度" }),
+          el("dd", { text: `${Math.round(resolution.confidence * 100)}% · ${resolution.status}` }),
+        );
+        const actions = el("div", { class: "dialog-actions" });
+        const open = el("a", {
+          class: "secondary-button",
+          text: "打开教务系统",
+          attrs: { href: resolution.normalizedUrl, target: "_blank", rel: "noreferrer noopener" },
+        });
+        actions.append(open);
+        const notes = el("ul", { class: "sync-warnings" }, [el("li", { text: resolution.nextAction }), ...resolution.evidence.map((item) => el("li", { text: item }))]);
+        result.append(summary, notes, actions, el("p", { class: "field-hint", text: "Web 端不读取 Cookie 或密码；登录后请使用浏览器扩展提取，或下载课表文件导入。" }));
+        result.hidden = false;
+      } catch (error) {
+        result.replaceChildren(el("p", { class: "field-hint", text: error instanceof Error ? error.message : String(error) }));
+        result.hidden = false;
+      }
+  });
+  body.append(
+    el("p", { class: "dialog-desc", text: "识别只做本地域名匹配与 Connector 提示，不会向目标网址发起后台请求。" }),
+    el("label", { class: "field" }, [el("span", { class: "field-label", text: "教务系统网址" }), input]),
+    el("div", { class: "dialog-actions" }, [recognize]),
+    result,
+  );
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("关闭", "secondary-button", () => handle.close()),
+  ]);
+  handle = showDialog({ title: "识别教务网址", body, footer, className: "url-dialog" });
+}
+
+async function handleIncomingHash(): Promise<void> {
+  try {
+    const claimed = await claimHandoffFromLocation({ hash: window.location.hash, href: window.location.href });
+    if (claimed) {
+      const outcome = await importTimetableV2(claimed, {
+        ...importOptions(),
+        kind: "handoff",
+        fileName: "extension-handoff.ics",
+        title: claimed.term.termName || "扩展交接课表",
+      });
+      await previewMerge(
+        [{ source: outcome.source, groups: outcome.groups }],
+        ["extension-handoff"],
+        outcome.semesterStart,
+        outcome.timetable,
+        [],
+      );
+      return;
+    }
+    const handoff = readTericsHash(window.location.hash);
+    if (!handoff) return;
+    history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    const outcome = await importTimetableV2(handoff, {
+      ...importOptions(),
+      kind: "handoff",
+      fileName: "extension-handoff.ics",
+      title: handoff.term.termName || "扩展交接课表",
+    });
+    await previewMerge([{ source: outcome.source, groups: outcome.groups }], ["extension-handoff"], outcome.semesterStart, outcome.timetable, []);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error");
+  }
+}
+
+function bindEvents(): void {
+  qs("#empty-import").addEventListener("click", pickFiles);
+  qs("#empty-drop").addEventListener("click", pickFiles);
+  qs("#empty-drop").addEventListener("keydown", (event) => {
+    const key = (event as KeyboardEvent).key;
+    if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      pickFiles();
+    }
+  });
+  qs("#sample-load").addEventListener("click", () => void loadSample());
+  qs("#import-button").addEventListener("click", pickFiles);
+  fileInput.addEventListener("change", () => {
+    const files = Array.from(fileInput.files ?? []);
+    fileInput.value = "";
+    void handleFiles(files);
+  });
+
+  undoButton.addEventListener("click", undo);
+  redoButton.addEventListener("click", redo);
+  menuButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleMenu();
+  });
+  document.addEventListener("click", (event) => {
+    const target = event.target as Node;
+    if (menuOpen && !appMenu.contains(target) && target !== menuButton) toggleMenu(false);
+    if (!contextMenu.hidden && !contextMenu.contains(target)) closeContextMenu();
+  });
+  qs("#menu-open-workspace").addEventListener("click", () => {
+    toggleMenu(false);
+    pickFiles();
+  });
+  qs("#menu-save-workspace").addEventListener("click", () => {
+    toggleMenu(false);
+    saveWorkspaceFile();
+  });
+  qs("#menu-export-all").addEventListener("click", () => {
+    toggleMenu(false);
+    exportIcs("all");
+  });
+  exportSelectedMenu.addEventListener("click", () => {
+    toggleMenu(false);
+    exportIcs("selected");
+  });
+  qs("#menu-settings").addEventListener("click", () => {
+    toggleMenu(false);
+    openSettings();
+  });
+  qs("#menu-url").addEventListener("click", () => {
+    toggleMenu(false);
+    openUrlDialog();
+  });
+  qs("#menu-google").addEventListener("click", () => {
+    toggleMenu(false);
+    openGoogleSyncDialog(workspace.document);
+  });
+  qs("#menu-about").addEventListener("click", () => {
+    toggleMenu(false);
+    openAbout();
+  });
+
+  qs("#view-week").addEventListener("click", () => {
+    viewMode = "week";
+    render();
+  });
+  qs("#view-list").addEventListener("click", () => {
+    viewMode = "list";
+    render();
+  });
+  prevWeek.addEventListener("click", () => {
+    week -= 1;
+    render();
+  });
+  nextWeek.addEventListener("click", () => {
+    week += 1;
+    render();
+  });
+  qs("#week-info").addEventListener("click", openWeekInfo);
+  qs("#conflict-open").addEventListener("click", showConflicts);
+
+  qs("#selection-edit").addEventListener("click", openInspector);
+  qs("#selection-group").addEventListener("click", openGroupDialog);
+  qs("#selection-delete").addEventListener("click", requestDelete);
+  qs("#selection-export").addEventListener("click", () => exportIcs("selected"));
+  qs("#selection-clear").addEventListener("click", () => {
+    selected.clear();
+    render();
+  });
+
+  filterInput.value = filterQuery;
+  let filterTimer: number | undefined;
+  filterInput.addEventListener("input", () => {
+    window.clearTimeout(filterTimer);
+    filterTimer = window.setTimeout(() => {
+      filterQuery = filterInput.value;
+      render();
+    }, 160);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const dialog = document.getElementById("dialog-root") as HTMLDialogElement | null;
+    if (dialog?.open && event.key === "Escape") return;
+    if (event.key === "Escape") {
+      if (menuOpen) {
+        toggleMenu(false);
+        return;
+      }
+      if (!contextMenu.hidden) {
+        closeContextMenu();
+        return;
+      }
+      if (inspectorOpen) {
+        closeInspector();
+        render();
+        return;
+      }
+      if (selected.size > 0) {
+        selected.clear();
+        render();
+      }
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    const typing = Boolean(target && (target.matches("input, textarea, select") || target.isContentEditable));
+    const mod = event.ctrlKey || event.metaKey;
+    if (mod && !event.altKey) {
+      const key = event.key.toLowerCase();
+      if (key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (key === "y") {
+        event.preventDefault();
+        redo();
+        return;
+      }
+      if (key === "s") {
+        event.preventDefault();
+        saveWorkspaceFile();
+        return;
+      }
+      if (key === "o") {
+        event.preventDefault();
+        pickFiles();
+        return;
+      }
+    }
+    if (!typing && (event.key === "Delete" || event.key === "Backspace") && selected.size > 0) {
+      event.preventDefault();
+      requestDelete();
+    }
+  });
+
+  let dragDepth = 0;
+  window.addEventListener("dragenter", (event) => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    dragDepth += 1;
+    dropOverlay.hidden = false;
+  });
+  window.addEventListener("dragover", (event) => {
+    if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+  });
+  window.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropOverlay.hidden = true;
+  });
+  window.addEventListener("drop", (event) => {
+    if (!event.dataTransfer?.files.length) return;
+    event.preventDefault();
+    dragDepth = 0;
+    dropOverlay.hidden = true;
+    void handleFiles(Array.from(event.dataTransfer.files));
+  });
+
+  window.addEventListener("hashchange", () => void handleIncomingHash());
+  window.addEventListener("pagehide", () => {
+    void saveWorkspace(workspace.document).catch(() => undefined);
+  });
+}
+
+function undo(): void {
+  if (!workspace.undo()) return;
+  selected.clear();
+  inspectorOpen = false;
+  showToast("已撤销");
+}
+
+function redo(): void {
+  if (!workspace.redo()) return;
+  selected.clear();
+  inspectorOpen = false;
+  showToast("已重做");
+}
+
+async function boot(): Promise<void> {
+  bindEvents();
+  try {
+    const loaded = await loadWorkspace();
+    if (loaded && loaded.sources.length > 0) {
+      workspace.replaceDocument(loaded, "恢复本机工作区");
+      week = currentWeek(loaded);
+      saveState.textContent = `已恢复本机工作区 · 修订 ${loaded.revision}`;
+    } else {
+      week = currentWeek(workspace.document);
+      saveState.textContent = "本地工作台 · 尚未导入课表";
+    }
+  } catch (error) {
+    showToast(`读取本机工作区失败：${error instanceof Error ? error.message : String(error)}`, "error");
+  }
+  workspace.subscribe(() => {
+    render();
+    schedulePersist();
+  });
+  render();
+  await handleIncomingHash();
+}
+
+void boot();

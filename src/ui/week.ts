@@ -1,0 +1,227 @@
+import { DEFAULT_PERIODS } from "../core/types";
+import { addDaysIso, daysBetween, mondayOfIso, timeToMinutes } from "../core/dates";
+import { el } from "./dom";
+import type { CalendarDocument, Occurrence, ProjectionResult } from "../calendar/types";
+
+const ROW_HEIGHT = 64;
+const WEEKDAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+
+export interface WeekHandlers {
+  onSelect(occurrence: Occurrence, event: MouseEvent): void;
+  onOpen(occurrence: Occurrence): void;
+  onContext(occurrence: Occurrence, event: MouseEvent): void;
+  onWeekChange(week: number): void;
+}
+
+export interface WeekOptions {
+  week: number;
+  today?: Date;
+}
+
+export function maxSelectableWeek(doc: CalendarDocument, projection: ProjectionResult): number {
+  return Math.max(1, Math.min(30, Math.max(doc.settings.teachingWeeks, projection.maxWeek, 1)));
+}
+
+export function currentWeek(doc: CalendarDocument, today = new Date()): number {
+  const start = mondayOfIso(doc.settings.semesterStart);
+  const local = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const offset = daysBetween(start, local);
+  const week = Math.floor(offset / 7) + 1;
+  const weeks = Math.max(1, Math.min(30, doc.settings.teachingWeeks || 1));
+  return Math.max(1, Math.min(weeks, week));
+}
+
+function periodForStart(time: string): number {
+  const minutes = timeToMinutes(time);
+  const periods = DEFAULT_PERIODS;
+  const inside = periods.find((period) => minutes >= timeToMinutes(period.start) && minutes < timeToMinutes(period.end));
+  if (inside) return inside.index;
+  const next = periods.find((period) => timeToMinutes(period.start) >= minutes);
+  return next?.index ?? periods[periods.length - 1]!.index;
+}
+
+function periodForEnd(startIndex: number, endTime: string | undefined): number {
+  if (!endTime) return startIndex;
+  const minutes = timeToMinutes(endTime);
+  let index = startIndex;
+  for (const period of DEFAULT_PERIODS) {
+    if (timeToMinutes(period.start) < minutes) index = period.index;
+  }
+  return Math.max(startIndex, index);
+}
+
+interface PlacedOccurrence {
+  occurrence: Occurrence;
+  startIndex: number;
+  endIndex: number;
+  lane: number;
+}
+
+function lanePlacement(list: Occurrence[]): { items: PlacedOccurrence[]; lanes: number } {
+  const sorted = [...list].sort((left, right) => left.start.time.localeCompare(right.start.time));
+  const laneEnds: number[] = [];
+  const items: PlacedOccurrence[] = [];
+  for (const occurrence of sorted) {
+    const startIndex = periodForStart(occurrence.start.time);
+    const endIndex = periodForEnd(startIndex, occurrence.end?.time);
+    let lane = laneEnds.findIndex((end) => end < startIndex);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(endIndex);
+    } else {
+      laneEnds[lane] = endIndex;
+    }
+    items.push({ occurrence, startIndex, endIndex, lane });
+  }
+  return { items, lanes: Math.max(1, laneEnds.length) };
+}
+
+function toneFor(groupId: string | undefined): string {
+  if (!groupId) return "tone-none";
+  let hash = 0;
+  for (let index = 0; index < groupId.length; index += 1) hash = (hash * 31 + groupId.charCodeAt(index)) >>> 0;
+  return `tone-${hash % 5}`;
+}
+
+export const toneClass = toneFor;
+
+function isChipOccurrence(occurrence: Occurrence): boolean {
+  if (occurrence.allDay || !occurrence.start.time) return true;
+  const minutes = timeToMinutes(occurrence.start.time);
+  const first = DEFAULT_PERIODS[0]!;
+  const last = DEFAULT_PERIODS[DEFAULT_PERIODS.length - 1]!;
+  return minutes < timeToMinutes(first.start) || minutes >= timeToMinutes(last.end);
+}
+
+export function renderWeekRuler(doc: CalendarDocument, projection: ProjectionResult, week: number, handlers: WeekHandlers): HTMLElement {
+  const weeks = maxSelectableWeek(doc, projection);
+  const withEvents = new Set(projection.occurrences.filter((occurrence) => occurrence.week).map((occurrence) => occurrence.week));
+  const ruler = el("div", { class: "week-ruler", attrs: { role: "group", "aria-label": "教学周" } });
+  for (let index = 1; index <= weeks; index += 1) {
+    const node = el("button", {
+      class: `week-notch${index === week ? " selected" : ""}${withEvents.has(index) ? " has-events" : ""}`,
+      text: String(index),
+      attrs: { type: "button", "aria-label": `第 ${index} 周`, "aria-pressed": index === week },
+    });
+    node.addEventListener("click", () => handlers.onWeekChange(index));
+    ruler.append(node);
+  }
+  return ruler;
+}
+
+export function renderWeek(
+  doc: CalendarDocument,
+  projection: ProjectionResult,
+  options: WeekOptions,
+  selected: ReadonlySet<string>,
+  handlers: WeekHandlers,
+): HTMLElement {
+  const weekStart = addDaysIso(mondayOfIso(doc.settings.semesterStart), (options.week - 1) * 7);
+  const container = el("div", { class: "week-canvas" });
+  const head = el("div", { class: "week-head" });
+  head.append(el("div", { class: "week-corner", text: `${options.week} 周` }));
+  const dates = WEEKDAY_NAMES.map((_, index) => addDaysIso(weekStart, index));
+  const today = options.today ?? new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  const dayColumns: HTMLElement[] = [];
+  const chipLists: HTMLElement[] = [];
+  dates.forEach((date, index) => {
+    const column = el("div", { class: "day-header" });
+    const label = el("div", { class: "day-label" });
+    if (date === todayIso) label.classList.add("is-today");
+    label.append(
+      el("span", { class: "day-name", text: WEEKDAY_NAMES[index]! }),
+      el("span", { class: "day-date", text: date.slice(5).replace("-", ".") }),
+    );
+    const chips = el("div", { class: "day-chips" });
+    chipLists.push(chips);
+    column.append(label, chips);
+    head.append(column);
+    dayColumns.push(el("div", { class: "day-column", dataset: { date } }));
+  });
+
+  const body = el("div", { class: "week-body" });
+  const axis = el("div", { class: "time-axis" });
+  for (const period of DEFAULT_PERIODS) {
+    axis.append(
+      el("div", { class: "time-slot" }, [
+        el("span", { class: "period-index", text: String(period.index) }),
+        el("span", { class: "period-time", text: period.start }),
+      ]),
+    );
+  }
+  body.append(axis);
+  for (const column of dayColumns) {
+    for (const period of DEFAULT_PERIODS) {
+      column.append(el("div", { class: "week-slot", attrs: { "aria-hidden": "true", "data-period": period.index } }));
+    }
+    body.append(column);
+  }
+
+  const conflictKeys = new Set(projection.conflicts.flatMap((conflict) => conflict.keys));
+  dates.forEach((date, dayIndex) => {
+    const onDay = projection.occurrences.filter((occurrence) => occurrence.start.date === date);
+    const chips = onDay.filter(isChipOccurrence);
+    const timed = onDay.filter((occurrence) => !isChipOccurrence(occurrence));
+    const { items, lanes } = lanePlacement(timed);
+    const column = dayColumns[dayIndex]!;
+    for (const placed of items) {
+      const occurrence = placed.occurrence;
+      const block = el("button", {
+        class: [
+          "event-block",
+          toneFor(occurrence.groupId),
+          selected.has(occurrence.key) ? "selected" : "",
+          conflictKeys.has(occurrence.key) ? "has-conflict" : "",
+          occurrence.kind === "cancelled" ? "is-cancelled" : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+        attrs: {
+          type: "button",
+          "aria-pressed": selected.has(occurrence.key),
+          "aria-label": `${occurrence.summary}，${occurrence.start.date} ${occurrence.start.time}`,
+        },
+        dataset: { key: occurrence.key },
+      });
+      block.style.top = `${(placed.startIndex - 1) * ROW_HEIGHT + 3}px`;
+      block.style.height = `${(placed.endIndex - placed.startIndex + 1) * ROW_HEIGHT - 6}px`;
+      block.style.left = `calc(${(placed.lane / lanes) * 100}% + 3px)`;
+      block.style.width = `calc(${100 / lanes}% - 6px)`;
+      block.append(
+        el("span", { class: "event-time", text: occurrence.start.time + (occurrence.end?.time ? `–${occurrence.end.time}` : "") }),
+        el("span", { class: "event-title", text: occurrence.summary }),
+        occurrence.location ? el("span", { class: "event-meta", text: occurrence.location }) : el("span"),
+      );
+      if (occurrence.kind === "cancelled") block.append(el("span", { class: "event-flag", text: "已取消" }));
+      else if (occurrence.kind === "rescheduled") block.append(el("span", { class: "event-flag", text: "调课" }));
+      else if (occurrence.kind === "changed") block.append(el("span", { class: "event-flag", text: "有变更" }));
+      block.addEventListener("click", (event) => handlers.onSelect(occurrence, event));
+      block.addEventListener("dblclick", () => handlers.onOpen(occurrence));
+      block.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        handlers.onContext(occurrence, event);
+      });
+      column.append(block);
+    }
+    const chipList = chipLists[dayIndex]!;
+    for (const occurrence of chips) {
+      const chip = el("button", {
+        class: `day-chip${selected.has(occurrence.key) ? " selected" : ""}${occurrence.kind === "cancelled" ? " is-cancelled" : ""}`,
+        attrs: { type: "button", "aria-pressed": selected.has(occurrence.key) },
+        text: occurrence.allDay ? occurrence.summary : `${occurrence.start.time} ${occurrence.summary}`,
+      });
+      chip.addEventListener("click", (event) => handlers.onSelect(occurrence, event));
+      chip.addEventListener("dblclick", () => handlers.onOpen(occurrence));
+      chip.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        handlers.onContext(occurrence, event);
+      });
+      chipList.append(chip);
+    }
+  });
+
+  container.append(head, body);
+  return container;
+}

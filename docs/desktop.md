@@ -1,6 +1,6 @@
 # Python Desktop
 
-`main.pyw` remains the Windows entry point. v0.6.0-rc.1 preserves the Playwright-backed SIS browser, schema 2.0, file import and ICS export paths, and aligns Google Calendar managed-event properties with the Web implementation.
+`main.pyw` remains the Windows entry point. v0.7.0-rc.1 preserves the Playwright-backed SIS browser, schema 2.0, file import and ICS export paths, while the Web surface moves to the calendar workbench. Shared event rules and Google Calendar managed-event properties remain aligned.
 
 ## Install
 
