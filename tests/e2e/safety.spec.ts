@@ -79,6 +79,47 @@ test.describe("safety and external services", () => {
     });
   });
 
+  test("renders untrusted calendar text in the info dialog without executing markup", async ({ page }) => {
+    const errors = trackErrors(page);
+    await gotoApp(page);
+
+    const hostile = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Terics tests//EN",
+      "X-WR-CALNAME:<img src=x onerror=\"window.__xss=1\">恶意来源",
+      "BEGIN:VEVENT",
+      "UID:hostile-<b>uid</b>@terics.test",
+      "DTSTAMP:20260901T000000Z",
+      "DTSTART:20260907T080000Z",
+      "DTEND:20260907T090000Z",
+      "SUMMARY:<img src=x onerror=\"window.__xss=2\">恶意课程",
+      "DESCRIPTION:<script>window.__xss=3</script>教师：张三",
+      "END:VEVENT",
+      "END:VCALENDAR",
+      "",
+    ].join("\r\n");
+    await setFiles(page, { name: "hostile.ics", mimeType: "text/calendar", buffer: Buffer.from(hostile) });
+    await confirmImport(page);
+    await expect(page.locator("#doc-meta")).toContainText("1 个发生事件");
+
+    await page.click("#info-button");
+    await expect(page.locator("#dialog-root")).toBeVisible();
+    const dialog = page.locator("#dialog-root");
+    await expect(dialog).toContainText("恶意来源");
+    await expect(dialog).toContainText("<img src=x");
+    expect(await dialog.locator("img").count()).toBe(0);
+    expect(await dialog.locator("script").count()).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+
+    await page.click("#info-tab-usage");
+    await expect(dialog).toContainText("使用");
+    expect(await dialog.locator("img, script").count()).toBe(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
   test("shows Google sync as unavailable without OAuth and keeps URLs local", async ({ page }) => {
     const errors = trackErrors(page);
     const externalRequests: string[] = [];
@@ -88,9 +129,37 @@ test.describe("safety and external services", () => {
     await gotoApp(page);
     await expectEmptyStateText(page);
 
+    const icsOnly = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Terics tests//EN",
+      "BEGIN:VEVENT",
+      "UID:guard-check@terics.test",
+      "DTSTAMP:20260901T000000Z",
+      "DTSTART:20260907T080000Z",
+      "DTEND:20260907T090000Z",
+      "SUMMARY:单次事件",
+      "END:VEVENT",
+      "END:VCALENDAR",
+      "",
+    ].join("\r\n");
+    await setFiles(page, { name: "guard-check.ics", mimeType: "text/calendar", buffer: Buffer.from(icsOnly) });
+    await confirmImport(page);
+
     await page.click("#menu-button");
     await page.click("#menu-google");
     await expect(page.locator("#toast")).toContainText("请先导入 CSV/HTML/XLSX");
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const request = indexedDB.deleteDatabase("terics-workbench");
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+        }),
+    );
+    await page.reload({ waitUntil: "networkidle" });
+    await expectEmptyStateText(page);
 
     await importSample(page);
     await openMenu(page, "#menu-google");
@@ -122,5 +191,5 @@ test.describe("safety and external services", () => {
 
 async function expectEmptyStateText(page: import("@playwright/test").Page): Promise<void> {
   await expect(page.locator("#empty-view")).toBeVisible();
-  await expect(page.locator("#empty-title")).toHaveText("把课表带进来。");
+  await expect(page.locator("#empty-title")).toHaveText("导入课表");
 }

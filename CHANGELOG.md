@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.7.0-rc.2 — 2026-12-06
+
+Refinement release candidate for v0.7.0. No new feature scope: the empty state is decluttered, ICS merging is made semantically correct with explicit conflict handling, timezone/WKST safety is enforced, rc.1 workspaces are verified, and import performance is improved by an order of magnitude. Stable remains blocked by the same external Google/WHUT gates.
+
+### Added
+
+- Info dialog (circle **i** in the app bar) with three native tabs — 当前工作区 / 使用 / 关于 — rendered with `textContent` only; ArrowLeft/ArrowRight/Home/End, Escape and focus restoration.
+- Warning banner in the workbench that surfaces unsupported recurrence rules (e.g. invalid `WKST`, ordinal `BYDAY`) and links to the full warning list; previously these were only in the source ledger.
+- Explicit timezone-conflict export dialog with two safe choices (export each source separately, or keep the first definition) instead of silent output.
+- Tests: semantic merge/conflict matrix, timezone block, WKST handling, genuine rc.1 workspace upgrade, batch atomicity, fold regression, adapter period/section preservation, empty-state interactions (click/drag/keyboard), info-dialog keyboard navigation.
+
+### Changed
+
+- Empty workspace reduced to a single centered import zone (click, multi-file drag, Enter/Space, touch) with one low-contrast format line; brand tag, version/status, "本地优先 · 不上传", hero copy and principles removed.
+- Loaded workbench is timetable-dominant: high-frequency actions stay as toolbar icons; open/save workspace, sample timetable, URL resolver and Google sync moved into the 更多 menu.
+- Save state is a transient confirmation instead of a permanent label; the version is visible only in the about tab and tests.
+- Merge comparison now uses a semantic fingerprint that ignores `SEQUENCE`, `DTSTAMP`, `LAST-MODIFIED`, `X-TERICS-*` and property order. Same UID with a different location/teacher/description is a content conflict requiring skip/replace/rename; a series and its exceptions are a single conflict unit; rename keeps the series UID mapping.
+- `VTIMEZONE` definitions are compared for equivalence; true conflicts block export until the user chooses explicitly.
+- `WKST` is honored for weekly rules and `COUNT` expansion; invalid `WKST` and WEEKLY ordinal `BYDAY` are rejected as a whole rule (DTSTART-only occurrence plus a projection warning), never silently degraded.
+- ICS line folding rewritten: ASCII fast path, byte widths by code point, no surrogate-pair splitting. Stress preview (3,840 events) dropped from 2,645 ms to 267 ms on the same machine; the resulting document is byte-equivalent to rc.1 output for the fixtures.
+- Version identity advanced to `0.7.0-rc.2` across Web, extension, connector runtime and Python; extension numeric version is `0.7.0.2`.
+- Python license audit script no longer imports an unused symbol (Ruff clean).
+
+### Verification
+
+- `tsc --noEmit`, Vitest (156 tests / 30 files), Playwright (27 tests), production build, pytest (33), Ruff, extension package verification and cross-language consistency (6 fixtures / 318 events) pass.
+- Same-machine rc.1 → rc.2 comparison: first paint FCP 60 → 44 ms; sample import 80 → 56 ms; 3,840-event stress preview 2,645 → 267 ms and apply 490 → 373 ms; stress peak JS heap 133.7 → 55.5 MB.
+- Compatibility proven against real rc.1 artifacts: rc.1 IndexedDB workspace, rc.1 `.terics.json` and legacy Schema 2.0 files open with groups, raw text and backups intact.
+- Safety regressions still pass: HTML/ICS injection sanitization, hostile text in the info dialog, 10 MiB limit, Google-unconfigured disabled state and zero external requests in local-only flows.
+
+### Known limitations
+
+- Real WHUT semester login regression, real Google OAuth authorization, Calendar write/update/skip/delete UI verification remain Blocked by missing external accounts.
+- Physical mobile devices and screen readers were not manually accepted; mobile checks use device viewports.
+- Complex recurrence editing (single occurrence, by-week changes, semester migration) stays deferred to v0.8.0.
+- The per-source timezone fallback cannot merge two different definitions into one calendar; the user must choose per export.
+- No signed EXE, no extension-store package, no OLE `.xls` support.
+
 ## v0.7.0-rc.1 — 2026-12-06
 
 Syllabus（课序）release candidate. The Web app is repositioned as a timetable-first, local-first ICS editing workbench. Stable remains blocked by the same external Google/WHUT account gates.
@@ -57,7 +95,7 @@ URL-first integration, exact whole-course removal, UID migration and resource-ha
 - Connector Registry declarations for all six adapters, including WHUT priority over generic Wisedu.
 - Opaque extension-to-Web handoff using local extension storage, one-time nonce, request ID, TTL, Schema 2.0, payload size and SHA-256 validation.
 - `externally_connectable` restricted to `https://styayur.github.io/terics/*`.
-- Exact whole-course removal for `.terics.json`, ICS and Google Calendar, with same-title/shared-teacher tests, course/override cleanup, empty-result protection and partial failure reporting.
+- Explicit whole-course removal for `.terics.json`, ICS and Google Calendar, with same-title/shared-teacher tests, course/override cleanup, empty-result protection and partial failure reporting.
 - UID migration preview/apply module and `npm run migrate:uid` CLI with dry-run and explicit confirmation.
 - XLSX ZIP/XML resource guards in TypeScript and Python: entry count, expanded size, compression ratio, ZIP Slip, duplicates, encryption, sheet/row/column and XML depth/DTD checks.
 - Google Calendar camelCase identity properties with legacy snake_case compatibility, deterministic event IDs, rendered-field hashes, duplicate detection and manual-edit conflict protection.
@@ -78,90 +116,3 @@ URL-first integration, exact whole-course removal, UID migration and resource-ha
 - Python tests include XLSX resource guards, Google identity/legacy properties and exact course removal.
 - Playwright E2E covers URL-first UI, HTML drag safety, opaque handoff, file fallback and whole-course local removal.
 - Windows Edge smoke creates a pending handoff, claims it through `externally_connectable`, and rejects replay.
-
-### Known limitations
-
-- Real WHUT login regression for v0.6, real Google OAuth, full semester Calendar write, repeat sync, live Update/Skip, whole-course Calendar deletion and Calendar UI verification remain blocked by missing user authorization/account access.
-- Non-empty `notArrangeList`/`practiceList` real-school semantics remain unverified; synthetic fixture behavior is tested.
-- No dedicated WHUT adjustment endpoint is known.
-- No signed EXE or extension-store package is provided.
-- The release is a candidate, not Stable.
-
-## v0.5.0-rc.2 — 2026-11-06
-
-Second release candidate. WHUT 2026-2027-1 live acceptance passed; Google Calendar account-level acceptance remains outstanding.
-
-### Added
-
-- WHUT-specific `currentUser.do` → `getSections.do` → `getMyScheduleDetail.do` read-only connector chain.
-- Reusable WHUT term-context resolver deriving the first teaching Monday from semester code, current teaching week and registrar date.
-- Strict variable-length week bitmap parser with sparse/alternate-week tests and no fixed 30-week truncation.
-- Sanitized WHUT current-user, timetable, section, partial, empty and login-expired fixtures.
-- Timetable-first Web teaching-week ruler, seven-day period grid, course detail and normal/cancelled/rescheduled/makeup/conflict states.
-- Extension teaching-week rail and compact course agenda.
-- Python Tkinter teaching-week buttons and Canvas timetable preview.
-- Cross-language WHUT fixture covering 3 courses, 4 meetings and 37 events.
-
-### Changed
-
-- WHUT status upgraded to `Verified` for the 2026-2027-1 student context after a 42/42 live timetable comparison on 2026-11-06.
-- Removed automatic `changeAppRole.do` from the production extraction path.
-- WHUT now uses the actual 13-period `getSections.do` response instead of a generic or fallback period table.
-- Form POST body confirmed as `termCode`, `campusCode`, `type=week`, `week`.
-- Generic Wisedu remains Experimental and does not inherit WHUT verification.
-- Schema 2.0 no longer imposes a fixed maximum teaching-week count.
-- Release version moved to `v0.5.0-rc.2` to preserve SemVer prerelease ordering after `v0.5.0-rc.1`.
-
-### Verification
-
-- Live WHUT extraction: 42 arranged records, 0 unscheduled, 0 practice, 15 courses, 42 meetings, 242 weekly instances, weeks 1–18.
-- Live page comparison: 42/42 course blocks matched on course name, code, weekday, week set, section range, teacher and room.
-- Period comparison: 13/13 exact matches.
-- Independent ICS parsing: 242 events, 242 unique UIDs, `Asia/Shanghai`.
-- Web/Extension/Python regression and cross-language consistency passed.
-
-### Known limitations
-
-- Google OAuth consent and Calendar create/update/delete still require a real authorized test account and calendar.
-- Non-empty `notArrangeList` and `practiceList` semantics were not observable in the accepted WHUT term.
-- No dedicated WHUT adjustment endpoint was identified; cancellation/reschedule data is only used when explicitly present.
-- Other schools and generic Wisedu/DOM adapters remain Experimental.
-
-## v0.5.0-rc.1 — 2026-11-05
-
-Release candidate status: real student-account SIS extraction and real Google OAuth/Calendar sync are not verified.
-
-### Added
-
-- Connector SDK, vendor adapters and school profile registry.
-- Experimental Wisedu/WHUT, Zhengfang, Qiangzhi, Qingguo and generic DOM adapters.
-- Manifest V3 Chrome/Edge extension with `activeTab`-only extraction.
-- Shared `.terics.json` schema 2.0 import/export.
-- Python Playwright worker with dedicated persistent browser profile and clear-login action.
-- Stable course/meeting/event identities independent of display title, teacher and room.
-- Schedule overrides: cancellation, reschedule, makeup, room/teacher/period changes.
-- Effective-dated multiple period schedules.
-- Google Calendar incremental sync planner, REST/API clients, extended properties and delete confirmation.
-- Web Google Identity Services configuration and Python Desktop OAuth/keyring support.
-- Threat model, privacy, data-flow, support matrix, connector and extension documentation.
-- GitHub Actions coverage for Web, Extension build, Playwright, Python, consistency, dependency audit and license audit.
-
-### Changed
-
-- App and release channel updated to v0.5.0-rc.1.
-- Existing HTML/CSV/XLSX import remains supported.
-- Web/Python event consistency fixtures extended with schema 2.0 and override cases.
-- Legacy file-import UIDs now use source anchors and section/date rather than mutable display fields. Re-importing a v0.1-generated ICS into the same calendar may create duplicates; review before importing.
-
-### Known limitations
-
-- Real WHUT/other school login verification was unavailable.
-- Real Google Calendar OAuth and write acceptance was unavailable.
-- Adapters are Experimental, not Verified.
-- No PyInstaller executable is included without a tested/signed build.
-- No Chrome Web Store publication is included.
-- One XLSX size cap is enforced, but no separate decompression-bomb quota is implemented.
-
-## v0.1.0 — 2026-11-05
-
-Initial public release with static Web, Python Tkinter, CSV/HTML/XLSX file import, stable UIDs, conflicts and RFC 5545 ICS.

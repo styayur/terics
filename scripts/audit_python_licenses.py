@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sys
-from importlib.metadata import PackageNotFoundError, distributions
+from importlib.metadata import distributions
 
 ALLOWED = (
     "MIT",

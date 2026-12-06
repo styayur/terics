@@ -198,6 +198,9 @@ export interface MergeConflict {
   existingSummary: string;
   date: string;
   sourceTitle: string;
+  existingSourceTitle?: string;
+  /** start: same UID but different DTSTART; content: same UID/start but different content; exception: new RECURRENCE-ID entry for an otherwise identical series. */
+  reason: "start" | "content" | "exception";
 }
 
 export interface MergeDuplicate {
@@ -218,10 +221,19 @@ export interface MergePlan {
   newEventCount: number;
 }
 
+export interface TimezoneConflict {
+  tzid: string;
+  sourceTitles: string[];
+  affectedEvents: number;
+  samples: string[];
+}
+
 export interface ExportOptions {
   mode: "all" | "selected";
   selectedEventKeys?: ReadonlySet<string>;
   now?: Date;
+  /** "block" (default) refuses to export ambiguous timezone definitions; "first" keeps the first definition after an explicit choice. */
+  timezonePolicy?: "block" | "first";
 }
 
 export interface ExportResult {

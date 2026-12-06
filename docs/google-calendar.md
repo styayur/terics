@@ -2,7 +2,7 @@
 
 ## Status
 
-terics v0.7.0-rc.1 keeps the v0.6 Calendar implementation and integrates it as an on-demand Web menu:
+terics v0.7.0-rc.2 keeps the v0.6 Calendar implementation and integrates it as an on-demand Web menu:
 
 - Web Google Identity Services Token Model
 - Python installed-app OAuth with loopback

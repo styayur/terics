@@ -35,30 +35,33 @@ python main.pyw --smoke-test
 
 本机 Vitest 为 jsdom 环境，创建开销较大；完整套件使用 `--no-file-parallelism` 更稳定，避免 Windows 上 worker 启动超时。
 
-## v0.7.0-rc.1 本地结果 — 2026-12-06
+## v0.7.0-rc.2 本地结果 — 2026-12-06
 
 | Suite | Result |
 |---|---|
 | TypeScript check | **passed** |
-| Vitest | **118 passed**（23 files） |
-| Playwright Web E2E | **17 passed**（desktop Chromium；含移动端触摸/视口测试） |
+| Vitest | **156 passed**（30 files） |
+| Playwright Web E2E | **27 passed**（desktop Chromium；含空状态交互、信息弹窗键盘、移动端触摸/视口） |
 | Production build | **passed**（Vite 8.4.0） |
 | Python pytest | **33 passed** |
 | Cross-language consistency | **6 fixtures / 318 events passed** |
-| Windows Edge smoke | **passed**（extension 0.7.0-rc.1、opaque handoff、external claim、replay rejected） |
+| Windows Edge smoke | **passed**（extension 0.7.0-rc.2、opaque handoff、external claim、replay rejected） |
 | Python Tkinter smoke | **passed** |
 | Ruff | **passed** |
 | NPM / Python license audits | **passed**（197 npm packages / 50 Python distributions） |
-| 1440px / 390px visual audit | **passed**，无页面横向溢出，无 console error |
+| 1440px / 768px / 390px / 320px visual audit | **passed**，无页面横向溢出，无 console error |
 
-这些结果不包含真实 WHUT 登录、真实 Google OAuth 或 Calendar 网页端人工验收。
+rc.2 新增覆盖：语义指纹去重（忽略 SEQUENCE/DTSTAMP/属性顺序）、内容冲突（地点/教师/描述）、同批次冲突、系列+例外冲突单元与改名 UID 映射、VTIMEZONE 等价与冲突阻止导出、真实 WKST/COUNT、非法 WKST 与序号 BYDAY 整条拒绝及警告横幅、真实 rc.1 工作区/`.terics.json` 升级、批量原子性、ICS 折行回归、适配器节次/学期保留、空状态点击/拖放/键盘、信息弹窗三个页签与键盘/焦点恢复。
+
+这些结果不包含真实 WHUT 登录、真实 Google OAuth 或 Calendar 网页端人工验收。同机性能对比见 [docs/v0.7.0-rc.2-acceptance.md](v0.7.0-rc.2-acceptance.md) 与 `docs/acceptance/v0.7.0-rc.2/perf`。
 
 ## v0.7 覆盖范围
 
 ### 文档与往返
 
 - ICS 原始行树解析、折行/CRLF、非法属性、多个 VCALENDAR、嵌套深度
-- UID 缺失补齐、重复 UID、VTIMEZONE 冲突提示
+- UID 缺失补齐、重复 UID、VTIMEZONE 等价判断与真实冲突阻止导出
+- `WKST` 周界、非法 `WKST`/序号 `BYDAY` 整条拒绝与警告呈现
 - 未编辑属性逐行保留：RRULE、RDATE、EXDATE、RECURRENCE-ID、VALARM、SEQUENCE、DESCRIPTION、`X-*`
 - VTODO/VJOURNAL/VFREEBUSY 与未知组件保留
 - 全天事件、UTC 事件、显示时区不改写 TZID
@@ -69,8 +72,9 @@ python main.pyw --smoke-test
 - CSV / HTML / XLSX 单批预览与混合导入
 - 多个 ICS 一次导入为多个来源
 - 原始字节哈希重复导入跳过
-- 重复事件（UID + 开始时间）跳过
-- UID 冲突跳过/替换/重命名；替换后空来源清理
+- 语义指纹重复事件（忽略 SEQUENCE/DTSTAMP/属性顺序）跳过
+- UID 冲突按开始时间/内容区分，跳过/替换/重命名；同批次冲突同规则；替换后空来源清理
+- 系列与例外作为一个冲突单元，改名保持 UID 映射
 - 同名课程隔离，不自动合并
 - 工作区 JSON 保存/重开、来源备份下载路径
 - 扩展 hash fragment 与 opaque handoff
@@ -83,6 +87,9 @@ python main.pyw --smoke-test
 - 课程组新建/调整/移出
 - 删除影响、取消/恢复、撤销/重做
 - 键盘选择、删除、Escape、Ctrl+Z/Y/S/O
+- 空状态：点击/Enter/Space 打开文件选择器、多文件拖放预览、320px 无横向溢出
+- 信息弹窗：三个页签、方向键/Home/End、Escape 关闭与焦点恢复、恶意文本不执行
+- rc.1 真实工作区与旧 Schema 2.0 文件升级打开，课程组/原始备份保留
 
 ### 安全
 

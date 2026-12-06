@@ -11,11 +11,21 @@
 
 - **Web 工作台**：<https://styayur.github.io/terics/>
 - **Repository**：<https://github.com/styayur/terics>
-- **当前候选版本** `v0.7.0-rc.1`（Syllabus · 课序）
-- **发行说明**：[docs/release-notes-v0.7.0-rc.1.md](docs/release-notes-v0.7.0-rc.1.md)
-- **验收报告**：[docs/v0.7.0-acceptance.md](docs/v0.7.0-acceptance.md)
+- **当前候选版本** `v0.7.0-rc.2`（Refinement）
+- **发行说明**：[docs/release-notes-v0.7.0-rc.2.md](docs/release-notes-v0.7.0-rc.2.md)
+- **验收报告**：[docs/v0.7.0-rc.2-acceptance.md](docs/v0.7.0-rc.2-acceptance.md)（rc.1 报告保留为 [docs/v0.7.0-acceptance.md](docs/v0.7.0-acceptance.md)）
 
-> `v0.7.0-rc.1` 是工作台形态的 Release Candidate。真实 Google OAuth、真实 Calendar 网页端写入和真实学校登录回归仍缺少外部账号环境，不能标记为已通过；Stable 继续受这些门槛约束。
+> `v0.7.0-rc.2` 是 v0.7.0 工作台形态的收敛候选版：界面去噪、ICS 语义合并、时区/WKST 安全、rc.1 兼容与导入性能。真实 Google OAuth、真实 Calendar 网页端写入和真实学校登录回归仍缺少外部账号环境，不能标记为已通过；Stable 继续受这些门槛约束。
+
+## v0.7.0-rc.2 收敛
+
+RC.2 不扩展功能范围，只收敛 RC.1：
+
+1. **空工作台去噪**：只剩一个居中的导入区（点击、多文件拖放、Enter/Space、触摸），格式说明收缩为一行；品牌标签、版本/状态、常驻流程文案和原则列表移出首屏。
+2. **信息入口收敛**：应用栏的圆圈 i 打开原生对话框，分「当前工作区 / 使用 / 关于」三页，支持方向键、Home/End、Escape 与焦点恢复；版本只在关于页出现。
+3. **ICS 语义合并**：忽略 `SEQUENCE`/`DTSTAMP`/属性顺序的比较指纹；同 UID 不同地点/教师/描述判为内容冲突，必须显式跳过、替换或重命名；系列与例外是一个冲突单元，改名保持 UID 映射。
+4. **时区与重复规则安全**：`VTIMEZONE` 定义冲突默认阻止导出并要求明确选择；真实 `WKST` 与 `COUNT` 展开生效，非法 `WKST`/序号 `BYDAY` 整条规则拒绝并通过警告横幅 + 提示弹窗呈现。
+5. **rc.1 兼容与性能**：真实 rc.1 工作区、`.terics.json` 与 Schema 2.0 文件可直接打开；ICS 折行重写后 3,840 事件压力预览 2,645 → 267 ms（同机同浏览器），压力后 JS 堆 133.7 → 55.5 MB。
 
 ## v0.7.0 重点
 
@@ -70,8 +80,8 @@
 ### 重复与冲突
 
 - 同一文件再次导入：按原始字节 SHA-256 识别，提示“内容相同，将跳过”。
-- 已有 UID、相同开始时间：视为重复事件，不新增。
-- 已有 UID、不同开始时间：提示 UID 冲突，选择跳过 / 替换 / 重命名，绝不静默覆盖。
+- 已有 UID、语义指纹相同：视为同一事件，不新增（`SEQUENCE`、`DTSTAMP`、属性顺序差异不算新事件）。
+- 已有 UID、开始时间或内容不同：提示冲突，选择跳过 / 替换 / 重命名，绝不静默覆盖；同批次内冲突遵循同一规则。
 - 不同来源的同名课程：默认保持独立；只有显式“调整课程组”才会建立课程组关系。
 
 ## 编辑能力
@@ -90,8 +100,9 @@
 - 每个属性保存原始未折行内容 `raw`，未修改时按原样写回。
 - 已知但不在界面中的属性（`VALARM`、`SEQUENCE`、`X-*`、`VTODO`、`VJOURNAL`、`VFREEBUSY`）保留。
 - 导出时按 RFC 5545 重新折行、使用 CRLF，并保留各来源的 `VTIMEZONE`。
-- 多个来源定义同一 TZID 但内容不一致时，保留第一份定义并给出警告，不静默替换。
+- 多个来源定义同一 TZID 时先比较定义是否等价；真实冲突默认**阻止导出**，弹窗要求选择“分别导出各来源”或“保留第一份定义并导出”，不静默替换。
 - 时间显示时区只影响周视图的 UTC 事件展示，不改写事件 TZID；不做无条件 `Asia/Shanghai` 转换。
+- 周重复规则支持真实 `WKST` 与 `COUNT` 展开；非法 `WKST` 与 WEEKLY 序号 `BYDAY` 会被明确拒绝，并在工作台警告横幅中提示，不会静默降级。
 - “导出选中事件”不会包含 `VTODO`/`VJOURNAL` 等非事件组件，界面会提示。
 
 限制与兼容细节见 [docs/ics-editing.md](docs/ics-editing.md)。
@@ -169,15 +180,20 @@ WHUT 的 Verified 只代表已验收的 `2026-2027-1 student timetable layout`�
 
 ## 视觉证据
 
-- [空工作台（桌面 1440px）](docs/acceptance/v0.7.0/screenshots/01-empty-desktop.png)
-- [导入预览](docs/acceptance/v0.7.0/screenshots/02-import-preview.png)
-- [周视图](docs/acceptance/v0.7.0/screenshots/03-week-desktop.png)
-- [分组列表](docs/acceptance/v0.7.0/screenshots/04-list-grouped.png)
-- [编辑面板](docs/acceptance/v0.7.0/screenshots/05-inspector-edit.png)
-- [移动端周视图](docs/acceptance/v0.7.0/screenshots/10-week-mobile.png)
-- [移动端详情抽屉](docs/acceptance/v0.7.0/screenshots/11-inspector-mobile.png)
+- [空工作台（rc.2 桌面 1440px）](docs/acceptance/v0.7.0-rc.2/after/rc2-empty-desktop.png)
+- [信息对话框 · 使用](docs/acceptance/v0.7.0-rc.2/after/rc2-info-usage.png)
+- [空工作台（rc.1 对照）](docs/acceptance/v0.7.0-rc.2/baseline/rc1-empty-desktop.png)
+- [导入预览](docs/acceptance/v0.7.0-rc.2/after/rc2-import-preview.png)
+- [周视图](docs/acceptance/v0.7.0-rc.2/after/rc2-week-desktop.png)
+- [分组列表](docs/acceptance/v0.7.0-rc.2/after/rc2-list.png)
+- [批量编辑确认](docs/acceptance/v0.7.0-rc.2/after/rc2-batch-confirm.png)
+- [UID 冲突预览](docs/acceptance/v0.7.0-rc.2/after/ev-uid-conflict.png)
+- [时区冲突阻止导出](docs/acceptance/v0.7.0-rc.2/after/ev-tz-conflict.png)
+- [WKST 警告横幅](docs/acceptance/v0.7.0-rc.2/after/ev-wkst-banner.png)
+- [移动端周视图](docs/acceptance/v0.7.0-rc.2/after/rc2-week-mobile.png)
+- [移动端空工作台](docs/acceptance/v0.7.0-rc.2/after/rc2-empty-mobile.png)
 
-性能记录与浏览器环境见 [docs/acceptance/v0.7.0/metrics.json](docs/acceptance/v0.7.0/metrics.json)。
+性能对比见 [docs/acceptance/v0.7.0-rc.2/perf](docs/acceptance/v0.7.0-rc.2/perf)；rc.1 的完整截图保留在 [docs/acceptance/v0.7.0](docs/acceptance/v0.7.0)。
 
 ## 测试
 
@@ -198,7 +214,7 @@ npm run test:consistency
 python main.pyw --smoke-test
 ```
 
-当前自动化结果、覆盖范围和未验证项见 [docs/testing.md](docs/testing.md) 和 [docs/v0.7.0-acceptance.md](docs/v0.7.0-acceptance.md)。
+当前自动化结果、覆盖范围和未验证项见 [docs/testing.md](docs/testing.md) 和 [docs/v0.7.0-rc.2-acceptance.md](docs/v0.7.0-rc.2-acceptance.md)。
 
 ## 已知限制
 
@@ -217,8 +233,9 @@ python main.pyw --smoke-test
 - [界面设计系统](.interface-design/system.md)
 - [输入格式](docs/formats.md)
 - [测试](docs/testing.md)
-- [v0.7.0 验收报告](docs/v0.7.0-acceptance.md)
-- [发行说明](docs/release-notes-v0.7.0-rc.1.md)
+- [v0.7.0 验收报告（rc.1）](docs/v0.7.0-acceptance.md)
+- [v0.7.0-rc.2 验收报告](docs/v0.7.0-rc.2-acceptance.md)
+- [发行说明（rc.2）](docs/release-notes-v0.7.0-rc.2.md)
 - [浏览器扩展](docs/browser-extension.md)
 - [Python Desktop](docs/desktop.md)
 - [Google Calendar](docs/google-calendar.md)
@@ -233,6 +250,8 @@ python main.pyw --smoke-test
 **terics** is a local-first timetable workbench: import ICS files or exported registrar timetables, inspect and edit them by teaching week, and export standards-compliant ICS without uploading anything. The Web app is a static TypeScript/Vite SPA; the repository also contains a Manifest V3 Chrome/Edge extension and a Python 3.12+ Tkinter desktop app that share the same documented exchange format.
 
 v0.7.0 reorganizes the product around the calendar document: multi-source imports with duplicate and UID-conflict handling, reversible batch edits, teaching-week and grouped-list views, IndexedDB persistence, and lossless round-trips for unedited ICS properties. Account-free, telemetry-free and offline-first remain invariants.
+
+`v0.7.0-rc.2` is a refinement of that candidate: a single-zone empty state, an information dialog behind the app-bar **i**, semantic merge fingerprints with explicit content conflicts, timezone/WKST safety, verified rc.1 workspace compatibility, and a ~10× faster stress import preview.
 
 ## License
 

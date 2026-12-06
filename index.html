@@ -24,10 +24,9 @@
           <circle cx="18.5" cy="12" r="2.5" />
         </svg>
         <span class="brand-name">terics</span>
-        <span class="brand-tag">课序</span>
-        <span class="brand-version" id="version-label">v0.7.0-rc.1</span>
+        <span class="visually-hidden" id="version-label">v0.7.0-rc.2</span>
       </a>
-      <span class="appbar-status" id="save-state" role="status" aria-live="polite">本地工作台</span>
+      <span class="appbar-status" id="save-state" role="status" aria-live="polite"></span>
       <div class="appbar-actions">
         <button type="button" class="icon-button" id="undo-button" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2" /></svg>
@@ -35,7 +34,12 @@
         <button type="button" class="icon-button" id="redo-button" aria-label="重做" title="重做 (Ctrl+Shift+Z)" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12H10a5 5 0 0 0 0 10h2" /></svg>
         </button>
-        <button type="button" class="quiet-button" id="import-button">导入</button>
+        <button type="button" class="icon-button" id="import-button" aria-label="导入课表" title="导入课表 (Ctrl+O)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 15v4h14v-4" /></svg>
+        </button>
+        <button type="button" class="info-button" id="info-button" aria-label="工作区信息与使用说明" aria-haspopup="dialog" aria-controls="dialog-root" title="信息">
+          <span aria-hidden="true">i</span>
+        </button>
         <button type="button" class="icon-button" id="menu-button" aria-label="更多操作" aria-haspopup="menu" aria-expanded="false" title="更多">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="12" cy="19" r="1.2" /></svg>
         </button>
@@ -44,45 +48,35 @@
         <button type="button" role="menuitem" id="menu-open-workspace">打开工作区 JSON…</button>
         <button type="button" role="menuitem" id="menu-save-workspace">保存工作区 JSON</button>
         <hr />
+        <button type="button" role="menuitem" id="menu-import">导入文件…</button>
         <button type="button" role="menuitem" id="menu-export-all">导出全部事件 .ics</button>
         <button type="button" role="menuitem" id="menu-export-selected" disabled>导出选中事件 .ics</button>
         <hr />
         <button type="button" role="menuitem" id="menu-settings">学期、作息与数据源…</button>
+        <button type="button" role="menuitem" id="menu-week-info" hidden>本周概览…</button>
         <button type="button" role="menuitem" id="menu-url">识别教务网址…</button>
         <button type="button" role="menuitem" id="menu-google">Google Calendar 同步…</button>
         <hr />
-        <button type="button" role="menuitem" id="menu-about">关于与隐私</button>
+        <button type="button" role="menuitem" id="menu-sample">载入示例课表</button>
       </div>
     </header>
 
     <main id="main">
       <section class="empty-view" id="empty-view" aria-labelledby="empty-title">
-        <div class="empty-copy">
-          <p class="eyebrow">本地优先 · 不上传</p>
-          <h1 id="empty-title">把课表带进来。</h1>
-          <p class="empty-lede">
-            导入学校导出的 ICS、教务 CSV/HTML/XLSX，或扩展交接的课表。按教学周整理、批量编辑，再导出标准日历文件。
-          </p>
-          <div class="empty-actions">
-            <button type="button" class="primary-button" id="empty-import">选择文件</button>
-            <button type="button" class="secondary-button" id="sample-load">载入示例课表</button>
-          </div>
-          <p class="empty-hint">支持拖放多个文件；ICS 原文件会保留在工作区中，不会被覆盖。</p>
-        </div>
-        <div class="drop-card" id="empty-drop" tabindex="0" role="button" aria-label="拖入课表文件，或按回车选择文件">
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M24 8v22M15 17l9-9 9 9" />
-            <path d="M8 30v8h32v-8" />
+        <h1 id="empty-title" class="visually-hidden">导入课表</h1>
+        <button
+          type="button"
+          class="import-zone"
+          id="empty-import"
+          aria-label="导入课表文件：ICS、CSV、HTML、XLSX 或 terics.json；点击选择文件，也可以把文件拖到窗口任意位置"
+        >
+          <svg class="import-zone-icon" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 30V10M15 19l9-9 9 9" />
+            <path d="M8 31v7h32v-7" />
           </svg>
-          <strong>拖入课表文件</strong>
-          <span>ICS · CSV · HTML · XLSX · .terics.json</span>
-          <span class="mono">≤ 10 MiB / 文件</span>
-        </div>
-        <ul class="empty-facts">
-          <li>文件只在当前浏览器内解析和保存</li>
-          <li>不要求账号，不发送遥测</li>
-          <li>保留原始 ICS 行，导出尽量无损</li>
-        </ul>
+          <span class="import-zone-label">导入课表</span>
+          <span class="import-zone-formats">ICS · CSV · HTML · XLSX · terics.json</span>
+        </button>
       </section>
 
       <section class="workbench-view" id="workbench-view" hidden aria-labelledby="doc-title">
@@ -103,14 +97,16 @@
             <button type="button" class="icon-button" id="next-week" aria-label="下一周">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
             </button>
-            <button type="button" class="icon-button" id="week-info" aria-label="本周概览" title="本周概览">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8.2v.2" /></svg>
-            </button>
           </div>
           <label class="filter-field">
             <span class="visually-hidden">筛选课程</span>
             <input type="search" id="filter-input" placeholder="筛选课程、地点或教师" autocomplete="off" />
           </label>
+        </div>
+
+        <div class="conflict-banner warning-banner" id="warning-banner" hidden>
+          <span id="warning-text">存在暂不支持的重复规则</span>
+          <button type="button" class="link-button" id="warning-open">查看提示</button>
         </div>
 
         <div class="conflict-banner" id="conflict-banner" hidden>

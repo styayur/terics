@@ -5,7 +5,7 @@ import { documentEventCount } from "../calendar/document";
 import { planEdit, planDeletion } from "../calendar/edit";
 import { planMerge, type IncomingBundle } from "../calendar/merge";
 import { eventKeysForOccurrences } from "../calendar/project";
-import { serializeDocument, serializeSourceCalendar, suggestedDocumentFileName } from "../calendar/serialize";
+import { analyzeTimezoneConflicts, serializeDocument, serializeSourceCalendar, suggestedDocumentFileName } from "../calendar/serialize";
 import { loadWorkspace, saveWorkspace, serializeWorkspaceFile } from "../calendar/storage";
 import type {
   CalendarSource,
@@ -15,6 +15,7 @@ import type {
   MergeConflictResolution,
   Occurrence,
   ProjectionResult,
+  TimezoneConflict,
 } from "../calendar/types";
 import { importTimetableV2 } from "../calendar/import";
 import { prepareImportFiles, type PrepareResult } from "./import-flow";
@@ -22,6 +23,7 @@ import { renderWeekRuler, renderWeek, maxSelectableWeek, currentWeek, type WeekH
 import { renderList, type ListHandlers } from "./list";
 import { renderInspector } from "./inspector";
 import { openSettingsDialog } from "./settings";
+import { openInfoDialog } from "./info";
 import { openGoogleSyncDialog } from "./google-sync";
 import { confirmDialog, promptDialog, showDialog, showToast } from "./dialogs";
 import { downloadText, el, formatDate, qs } from "./dom";
@@ -46,7 +48,7 @@ let persistTimer: number | undefined;
 const byId = <T extends HTMLElement = HTMLElement>(selector: string): T => qs<T>(selector);
 const fileInput = qs<HTMLInputElement>("#file-input");
 const versionLabel = qs("#version-label");
-const saveState = qs("#save-state");
+const saveState = qs<HTMLElement>("#save-state");
 const undoButton = qs<HTMLButtonElement>("#undo-button");
 const redoButton = qs<HTMLButtonElement>("#redo-button");
 const menuButton = qs<HTMLButtonElement>("#menu-button");
@@ -68,6 +70,8 @@ const weekEmpty = byId("#week-empty");
 const weekNav = byId("#week-nav");
 const conflictBanner = byId("#conflict-banner");
 const conflictText = byId("#conflict-text");
+const warningBanner = byId("#warning-banner");
+const warningText = byId("#warning-text");
 const selectionBar = byId("#selection-bar");
 const selectionCount = byId("#selection-count");
 const contextMenu = byId("#context-menu");
@@ -100,13 +104,24 @@ function filterOccurrences(projection: ProjectionResult): ProjectionResult {
   return { ...projection, occurrences };
 }
 
+let saveFlashTimer = 0;
+
+function flashSaveState(text: string): void {
+  window.clearTimeout(saveFlashTimer);
+  saveState.textContent = text;
+  saveFlashTimer = window.setTimeout(() => {
+    saveState.textContent = "";
+  }, 2400);
+}
+
 function schedulePersist(): void {
   window.clearTimeout(persistTimer);
   persistTimer = window.setTimeout(() => {
+    window.clearTimeout(saveFlashTimer);
     saveState.textContent = "保存中…";
     saveWorkspace(workspace.document)
       .then(() => {
-        saveState.textContent = `已保存到本机 · 修订 ${workspace.document.revision}`;
+        flashSaveState("已保存");
       })
       .catch((error: unknown) => {
         saveState.textContent = "本机保存失败";
@@ -126,6 +141,7 @@ function render(): void {
 
   undoButton.disabled = !workspace.canUndo;
   redoButton.disabled = !workspace.canRedo;
+  saveState.hidden = !hasContent;
   undoButton.title = workspace.undoLabel ? `撤销：${workspace.undoLabel} (Ctrl+Z)` : "撤销 (Ctrl+Z)";
   redoButton.title = workspace.redoLabel ? `重做：${workspace.redoLabel} (Ctrl+Shift+Z)` : "重做 (Ctrl+Shift+Z)";
   exportSelectedMenu.disabled = selected.size === 0;
@@ -133,6 +149,7 @@ function render(): void {
   if (!hasContent) {
     selectionBar.hidden = true;
     conflictBanner.hidden = true;
+    warningBanner.hidden = true;
     closeInspector();
     renderMenu();
     return;
@@ -141,7 +158,7 @@ function render(): void {
   const maxWeek = maxSelectableWeek(doc, projection);
   week = Math.max(1, Math.min(maxWeek, week));
   docTitle.textContent = doc.settings.title || "我的课表";
-  docMeta.textContent = `${doc.sources.length} 个来源 · ${projection.occurrences.length} 个发生事件 · ${doc.groups.length} 个课程组 · 学期开始 ${doc.settings.semesterStart}`;
+  docMeta.textContent = `${doc.sources.length} 个来源 · ${projection.occurrences.length} 个发生事件 · ${doc.groups.length} 个课程组`;
 
   const weekStart = addDaysIso(mondayOfIso(doc.settings.semesterStart), (week - 1) * 7);
   const weekEnd = addDaysIso(weekStart, 6);
@@ -178,6 +195,11 @@ function render(): void {
     conflictText.textContent = `检测到 ${conflicts} 组时间冲突`;
   }
 
+  warningBanner.hidden = projection.warnings.length === 0;
+  if (projection.warnings.length > 0) {
+    warningText.textContent = `有 ${projection.warnings.length} 条解析或重复规则提示`;
+  }
+
   selectionBar.hidden = selected.size === 0;
   selectionCount.textContent = `已选 ${selected.size} 个事件`;
 
@@ -207,6 +229,11 @@ function renderMenu(): void {
   appMenu.hidden = !menuOpen;
   menuButton.setAttribute("aria-expanded", String(menuOpen));
   exportSelectedMenu.disabled = selected.size === 0;
+  const hasDoc = workspace.document.sources.length > 0;
+  for (const id of ["menu-save-workspace", "menu-import", "menu-export-all", "menu-export-selected", "menu-settings", "menu-google", "menu-week-info"]) {
+    const item = document.getElementById(id);
+    if (item) item.hidden = !hasDoc;
+  }
 }
 
 function openInspector(): void {
@@ -552,8 +579,21 @@ function exportIcs(mode: "all" | "selected"): void {
       return;
     }
   }
+  const timezoneConflicts = analyzeTimezoneConflicts(doc);
+  if (timezoneConflicts.length > 0) {
+    openTimezoneConflictDialog(mode, keys, timezoneConflicts);
+    return;
+  }
+  runExport(mode, keys);
+}
+
+function runExport(mode: "all" | "selected", keys?: Set<string>, timezonePolicy?: "first"): void {
+  const doc = workspace.document;
   try {
-    const result = serializeDocument(doc, mode === "selected" ? { mode: "selected", selectedEventKeys: keys } : { mode: "all" });
+    const result = serializeDocument(
+      doc,
+      mode === "selected" ? { mode: "selected", selectedEventKeys: keys, timezonePolicy } : { mode: "all", timezonePolicy },
+    );
     if (result.eventCount === 0) {
       showToast("没有可导出的事件", "error");
       return;
@@ -566,6 +606,52 @@ function exportIcs(mode: "all" | "selected"): void {
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), "error");
   }
+}
+
+function openTimezoneConflictDialog(mode: "all" | "selected", keys: Set<string> | undefined, conflicts: TimezoneConflict[]): void {
+  let handle: ReturnType<typeof showDialog>;
+  const body = el("div", { class: "settings-body" });
+  body.append(
+    el("p", {
+      text: "不同来源对同一时区给出了不同定义。为避免把事件导出到错误的时间，导出已被暂时阻止。请选择一种明确的处理方式。",
+    }),
+  );
+  const list = el("ul", { class: "sync-conflicts" });
+  for (const conflict of conflicts) {
+    const samples = conflict.samples.length > 0 ? `；例如：${conflict.samples.join("、")}` : "";
+    list.append(
+      el("li", {
+        text: `${conflict.tzid} · 来源：${conflict.sourceTitles.join("、")} · 影响 ${conflict.affectedEvents} 个事件${samples}`,
+      }),
+    );
+  }
+  body.append(list);
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("取消", "secondary-button", () => handle.close()),
+    actionButton("分别导出各来源", "secondary-button", () => {
+      handle.close();
+      exportSourcesSeparately();
+    }),
+    actionButton("保留第一份定义并导出", "primary-button", () => {
+      handle.close();
+      runExport(mode, keys, "first");
+    }),
+  ]);
+  handle = showDialog({ title: "时区定义冲突", body, footer, className: "confirm-dialog" });
+}
+
+function exportSourcesSeparately(): void {
+  const doc = workspace.document;
+  const sources = doc.sources.filter((source) => source.stats.events > 0);
+  if (sources.length === 0) {
+    showToast("没有含事件的来源可导出", "error");
+    return;
+  }
+  for (const source of sources) {
+    const safe = source.title.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60) || "terics-source";
+    downloadText(`${safe}.ics`, serializeSourceCalendar(source), "text/calendar;charset=utf-8");
+  }
+  showToast(`已分别导出 ${sources.length} 个来源，请勿将它们合并导入`);
 }
 
 function actionButton(label: string, className: string, onClick: () => void | Promise<void>): HTMLButtonElement {
@@ -629,7 +715,7 @@ async function handleFiles(files: File[]): Promise<void> {
     showToast(error instanceof Error ? error.message : String(error), "error");
   } finally {
     importing = false;
-    saveState.textContent = `本地工作台 · 修订 ${workspace.document.revision}`;
+    if (workspace.document.sources.length === 0) saveState.textContent = "";
   }
 }
 
@@ -697,7 +783,7 @@ async function previewMerge(
 
   if (plan.duplicates.length > 0) {
     const duplicates = el("div", { class: "sync-warning-box" });
-    duplicates.append(el("h4", { text: `同一文件内的重复事件（${plan.duplicates.length} 个，将跳过）` }));
+    duplicates.append(el("h4", { text: `内容完全相同的事件（${plan.duplicates.length} 个，将跳过）` }));
     duplicates.append(
       el("ul", { class: "sync-warnings" }, plan.duplicates.slice(0, 8).map((duplicate) => el("li", { text: `${duplicate.summary} · ${duplicate.date} · ${duplicate.uid}` }))),
     );
@@ -710,8 +796,10 @@ async function previewMerge(
     const conflictBox = el("div", { class: "sync-conflict-box" });
     conflictBox.append(el("h4", { text: `UID 冲突（${plan.conflicts.length} 个）` }));
     const list = el("ul", { class: "sync-conflicts" });
+    const reasonLabels: Record<string, string> = { start: "开始时间不同", content: "内容已变更", exception: "新增例外事件" };
     for (const conflict of plan.conflicts.slice(0, 8)) {
-      list.append(el("li", { text: `${conflict.summary} · ${conflict.date} · 现有「${conflict.existingSummary}」` }));
+      const source = conflict.existingSourceTitle ? `（现有来源：${conflict.existingSourceTitle}）` : "";
+      list.append(el("li", { text: `${conflict.summary} · ${conflict.date} · 现有「${conflict.existingSummary}」${source} · ${reasonLabels[conflict.reason] ?? ""}` }));
     }
     if (plan.conflicts.length > 8) list.append(el("li", { text: `…另有 ${plan.conflicts.length - 8} 个冲突` }));
     const select = el("select", { class: "select-input", attrs: { id: "merge-resolution" } });
@@ -832,32 +920,6 @@ function openSettings(): void {
   });
 }
 
-function openAbout(): void {
-  const body = el("div", { class: "settings-body" });
-  const list = el("ul", { class: "sync-warnings" });
-  for (const text of [
-    "课程表文件只在当前浏览器中解析、编辑并保存到 IndexedDB；没有账号、遥测、广告或远程文件存储。",
-    "ICS 原文按行保留在本地文档中；导出时尽可能保留 UID、RRULE、RECURRENCE-ID、VALARM、TZID、X-* 与未知合法属性。",
-    "复杂重复规则的单次编辑、按周编辑和增量 diff 计划在 v0.8.0 / v0.9.0，本版本只提供整体系列编辑。",
-    "Google Calendar 同步是可选的，需要你主动连接并预览确认；不会自动删除或覆盖手动修改。",
-  ]) {
-    list.append(el("li", { text }));
-  }
-  body.append(
-    el("p", { class: "dialog-desc", text: `terics 课序 v${APP_VERSION} · MIT License` }),
-    list,
-    el("p", {
-      class: "field-hint",
-      text: "源码与问题反馈：github.com/styayur/terics。此页面是静态站点，可离线使用；Google OAuth 与真实教务会话属于外部依赖。",
-    }),
-  );
-  let handle: ReturnType<typeof showDialog>;
-  const footer = el("div", { class: "dialog-actions" }, [
-    actionButton("关闭", "secondary-button", () => handle.close()),
-  ]);
-  handle = showDialog({ title: "关于与隐私", body, footer });
-}
-
 function openUrlDialog(): void {
   const body = el("div", { class: "settings-body" });
   const input = el("input", {
@@ -944,16 +1006,8 @@ async function handleIncomingHash(): Promise<void> {
 
 function bindEvents(): void {
   qs("#empty-import").addEventListener("click", pickFiles);
-  qs("#empty-drop").addEventListener("click", pickFiles);
-  qs("#empty-drop").addEventListener("keydown", (event) => {
-    const key = (event as KeyboardEvent).key;
-    if (key === "Enter" || key === " ") {
-      event.preventDefault();
-      pickFiles();
-    }
-  });
-  qs("#sample-load").addEventListener("click", () => void loadSample());
   qs("#import-button").addEventListener("click", pickFiles);
+  qs("#info-button").addEventListener("click", () => openInfoDialog(workspace.document));
   fileInput.addEventListener("change", () => {
     const files = Array.from(fileInput.files ?? []);
     fileInput.value = "";
@@ -979,6 +1033,10 @@ function bindEvents(): void {
     toggleMenu(false);
     saveWorkspaceFile();
   });
+  qs("#menu-import").addEventListener("click", () => {
+    toggleMenu(false);
+    pickFiles();
+  });
   qs("#menu-export-all").addEventListener("click", () => {
     toggleMenu(false);
     exportIcs("all");
@@ -999,9 +1057,13 @@ function bindEvents(): void {
     toggleMenu(false);
     openGoogleSyncDialog(workspace.document);
   });
-  qs("#menu-about").addEventListener("click", () => {
+  qs("#menu-week-info").addEventListener("click", () => {
     toggleMenu(false);
-    openAbout();
+    openWeekInfo();
+  });
+  qs("#menu-sample").addEventListener("click", () => {
+    toggleMenu(false);
+    void loadSample();
   });
 
   qs("#view-week").addEventListener("click", () => {
@@ -1020,8 +1082,10 @@ function bindEvents(): void {
     week += 1;
     render();
   });
-  qs("#week-info").addEventListener("click", openWeekInfo);
-  qs("#conflict-open").addEventListener("click", showConflicts);
+    qs("#conflict-open").addEventListener("click", showConflicts);
+    qs("#warning-open").addEventListener("click", () => {
+      showWarnings("解析与重复规则提示", currentProjection().warnings);
+    });
 
   qs("#selection-edit").addEventListener("click", openInspector);
   qs("#selection-group").addEventListener("click", openGroupDialog);
@@ -1147,10 +1211,10 @@ async function boot(): Promise<void> {
     if (loaded && loaded.sources.length > 0) {
       workspace.replaceDocument(loaded, "恢复本机工作区");
       week = currentWeek(loaded);
-      saveState.textContent = `已恢复本机工作区 · 修订 ${loaded.revision}`;
+      flashSaveState("已恢复本机工作区");
     } else {
       week = currentWeek(workspace.document);
-      saveState.textContent = "本地工作台 · 尚未导入课表";
+      saveState.textContent = "";
     }
   } catch (error) {
     showToast(`读取本机工作区失败：${error instanceof Error ? error.message : String(error)}`, "error");

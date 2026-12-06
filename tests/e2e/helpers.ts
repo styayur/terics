@@ -15,7 +15,7 @@ export async function gotoApp(page: Page, hash = ""): Promise<void> {
 
 export async function expectEmptyState(page: Page): Promise<void> {
   await expect(page.locator("#empty-view")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "把课表带进来。" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /导入课表文件/ })).toBeVisible();
   await expect(page.locator("#workbench-view")).toBeHidden();
 }
 
@@ -30,7 +30,8 @@ export async function confirmImport(page: Page): Promise<void> {
 }
 
 export async function importSample(page: Page): Promise<void> {
-  await page.click("#sample-load");
+  await page.click("#menu-button");
+  await page.click("#menu-sample");
   await expect(page.locator("#dialog-root")).toBeVisible();
   await confirmImport(page);
   await expect(page.locator("#doc-meta")).toContainText("62 个发生事件");
