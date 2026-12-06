@@ -10,5 +10,22 @@
     "usedJSHeapSize": 167000000,
     "totalJSHeapSize": 239000000
   },
-  "consoleErrors": []
+  "consoleErrors": [],
+  "comparisonV060rc2": {
+    "note": "Same host/Chromium/script: 5 cold tab goto(networkidle) then first-view visible, median. Landing pages differ structurally; timing is objective, not a feature-parity claim.",
+    "v0.6": {
+      "firstViewVisibleMs": 669,
+      "jsRawBytes": 242940,
+      "jsGzipBytes": 80932,
+      "cssRawBytes": 37668,
+      "cssGzipBytes": 8224
+    },
+    "v0.7": {
+      "firstViewVisibleMs": 576,
+      "jsRawBytes": 288590,
+      "jsGzipBytes": 98420,
+      "cssRawBytes": 20327,
+      "cssGzipBytes": 4870
+    }
+  }
 }
