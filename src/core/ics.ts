@@ -19,23 +19,32 @@ export function escapeIcsText(value: unknown): string {
     .replace(/,/g, "\\,");
 }
 
-export function foldIcsLine(line: string): string {
-  const encoder = new TextEncoder();
-  const chunks: string[] = [];
-  let current = "";
-  let currentBytes = 0;
-  for (const char of line) {
-    const charBytes = encoder.encode(char).length;
-    const limit = chunks.length === 0 ? 75 : 74;
-    if (currentBytes + charBytes > limit && current.length > 0) {
-      chunks.push(current);
-      current = "";
-      currentBytes = 0;
-    }
-    current += char;
-    currentBytes += charBytes;
+function isAscii(line: string): boolean {
+  for (let index = 0; index < line.length; index += 1) {
+    if (line.charCodeAt(index) > 0x7f) return false;
   }
-  chunks.push(current);
+  return true;
+}
+
+export function foldIcsLine(line: string): string {
+  if (line.length <= 75 && isAscii(line)) return line;
+  const chunks: string[] = [];
+  let start = 0;
+  let bytes = 0;
+  let limit = 75;
+  for (let index = 0; index < line.length; ) {
+    const code = line.codePointAt(index)!;
+    const charBytes = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    if (bytes + charBytes > limit && index > start) {
+      chunks.push(line.slice(start, index));
+      start = index;
+      bytes = 0;
+      limit = 74;
+    }
+    bytes += charBytes;
+    index += code > 0xffff ? 2 : 1;
+  }
+  chunks.push(line.slice(start));
   return chunks.join("\r\n ");
 }
 

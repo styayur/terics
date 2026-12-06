@@ -1,0 +1,70 @@
+{
+ "errors": [],
+ "duplicatePreview": "导入预览\n\n导入不会强制把第三方 ICS 改成 Schema 2.0；原始事件行会保留。\n\n✕\n待导入文件\nbase.ics\n事件总数\n0\n预计新增\n0\n重复文件\n1 个（内容相同，将跳过）\n取消\n导入 0 个新事件",
+ "duplicateToast": "没有新增事件（重复文件或重复 UID 已跳过）",
+ "uidConflictPreview": "导入预览\n\n导入不会强制把第三方 ICS 改成 Schema 2.0；原始事件行会保留。\n\n✕\n待导入文件\nconflict.ics\n事件总数\n1\n预计新增\n0\n重复文件\n无\nUID 冲突（1 个）\n基础课程 · 20260901 · 现有「基础课程」（现有来源：基础来源） · 开始时间不同\n冲突处理\n跳过冲突事件（推荐）\n用导入文件替换现有事件\n保留两者，为导入事件生成新 UID\n取消\n导入 0 个新事件",
+ "tzConflictDialog": "时区定义冲突\n✕\n\n不同来源对同一时区给出了不同定义。为避免把事件导出到错误的时间，导出已被暂时阻止。请选择一种明确的处理方式。\n\nAsia/Shanghai · 来源：基础来源、偏移来源 · 影响 2 个事件；例如：基础课程、偏移课程\n取消\n分别导出各来源\n保留第一份定义并导出",
+ "tzConflictBlockedDownload": true,
+ "wkstPreview": "导入预览\n\n导入不会强制把第三方 ICS 改成 Schema 2.0；原始事件行会保留。\n\n✕\n待导入文件\nwkst.ics\n事件总数\n1\n预计新增\n1\n重复文件\n无\n取消\n导入 1 个新事件",
+ "wkstBanner": "有 1 条解析或重复规则提示\n查看提示",
+ "wkstDialog": "解析与重复规则提示\n✕\n事件「WKST 测试」包含暂不支持的重复规则：WKST=XX\n关闭",
+ "junkDialog": true,
+ "junkDialogText": "文件未导入\n✕\njunk.txt：未找到 CSV 表头。至少需要课程、周次，以及星期或时间列。（CSV 第 ? 行格式错误：Unable to auto-detect delimiting character; defaulted to ','）\n关闭",
+ "overflow": [
+  {
+   "width": 320,
+   "empty": {
+    "scrollWidth": 320,
+    "innerWidth": 320
+   },
+   "loaded": {
+    "scrollWidth": 320,
+    "innerWidth": 320
+   }
+  },
+  {
+   "width": 390,
+   "empty": {
+    "scrollWidth": 390,
+    "innerWidth": 390
+   },
+   "loaded": {
+    "scrollWidth": 390,
+    "innerWidth": 390
+   }
+  },
+  {
+   "width": 768,
+   "empty": {
+    "scrollWidth": 768,
+    "innerWidth": 768
+   },
+   "loaded": {
+    "scrollWidth": 768,
+    "innerWidth": 768
+   }
+  },
+  {
+   "width": 1280,
+   "empty": {
+    "scrollWidth": 1280,
+    "innerWidth": 1280
+   },
+   "loaded": {
+    "scrollWidth": 1280,
+    "innerWidth": 1280
+   }
+  },
+  {
+   "width": 1440,
+   "empty": {
+    "scrollWidth": 1440,
+    "innerWidth": 1440
+   },
+   "loaded": {
+    "scrollWidth": 1440,
+    "innerWidth": 1440
+   }
+  }
+ ]
+}

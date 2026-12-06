@@ -1,6 +1,6 @@
 {
   "name": "terics",
-  "version": "0.7.0-rc.1",
+  "version": "0.7.0-rc.2",
   "private": true,
   "type": "module",
   "description": "Local-first university timetable bridge for Chinese SIS platforms, ICS and Google Calendar",

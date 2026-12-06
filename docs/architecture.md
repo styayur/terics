@@ -160,12 +160,12 @@ CalendarDocument (terics.calendar.document/1)
   sources[]  originalText · IcsComponent tree · hash/originHash · backup · stats
   groups[]   X-TERICS-GROUP / X-TERICS-GROUP-DEF
         │
-        ├─ project.ts    recurrence expansion + exceptions + conflicts → Occurrence[]
+        ├─ project.ts    recurrence expansion (WKST-aware) + exceptions + conflicts → Occurrence[] + warnings
         ├─ week.ts       teaching-week grid, lanes, all-day strip
         ├─ list.ts       source/group/series list
         ├─ edit.ts       planEdit/applyEdit, planDeletion/applyDeletion
-        ├─ merge.ts      duplicate / UID-conflict planning and apply
-        ├─ serialize.ts  lossless export (raw lines, VTIMEZONE, selected/all)
+        ├─ merge.ts      semantic fingerprint duplicate / UID-conflict planning and apply
+        ├─ serialize.ts  lossless export (raw lines, VTIMEZONE equivalence/conflict policy, selected/all)
         └─ storage.ts    IndexedDB persistence and workspace JSON validation
 ```
 
@@ -175,12 +175,16 @@ CalendarDocument (terics.calendar.document/1)
 - Unedited properties are written back from `IcsProperty.raw`; edited fields rewrite only that line and bump `SEQUENCE`.
 - Unknown components (`VTODO`, `VJOURNAL`, `VFREEBUSY`, `X-*`) and `VALARM` are preserved.
 - Duplicate source files are detected by SHA-256 of the original input bytes; generated timestamps cannot defeat idempotency.
-- Duplicate UIDs with different start times require an explicit skip/replace/rename decision.
+- Duplicate detection uses a semantic fingerprint that ignores `SEQUENCE`, `DTSTAMP`, `LAST-MODIFIED`, `X-TERICS-*` and property order.
+- Duplicate UIDs with a different start time or different location/teacher/description require an explicit skip/replace/rename decision, both against the document and within one import batch.
+- A series and its exceptions form one conflict unit; rename keeps the series UID mapping.
 - Same-name courses are never auto-merged or bulk-deleted.
 - Teacher/note edits are blocked unless `DESCRIPTION` is terics-structured; descriptions are never guessed or overwritten.
 - Batch edits resolve every target before writing; any failure cancels the whole batch.
 - History is clone-on-commit, so undo/redo restores a complete document.
-- Time zones are displayed, not rewritten; conflicting VTIMEZONE definitions are kept once with a warning.
+- Time zones are displayed, not rewritten. Equivalent `VTIMEZONE` definitions merge; true conflicts block export until the user chooses per-source export or first-definition export.
+- Weekly rules honor `WKST`; invalid `WKST` and WEEKLY ordinal `BYDAY` are rejected as a whole rule and surfaced through the warning banner.
+- ICS line folding uses a byte-accurate, surrogate-safe implementation (ASCII fast path); folding never changes property semantics.
 
 ### Limits
 
@@ -188,11 +192,12 @@ CalendarDocument (terics.calendar.document/1)
 
 ### UI shell
 
-- App bar: brand/version, save state, undo/redo, import, grouped menu.
-- Empty view: one import action and a drop card.
-- Workbench: document heading, week/list tabs, week navigation, filter, week ruler, grid or list, selection bar.
+- App bar: brand, transient save flash, undo/redo, import, info (i), grouped 更多 menu.
+- Empty view: one centered import zone (click/drag/keyboard/touch) and one format line; no hero, principles or version label.
+- Info dialog: circle **i** → native dialog with 当前工作区 / 使用 / 关于 tabs; ARIA tab keyboard model; `textContent`-only rendering.
+- Workbench: document heading, week/list tabs, week navigation, filter, conflict/warning banners, week ruler, grid or list, selection bar.
 - Inspector: right panel on desktop, bottom sheet at 390px; native `<dialog>` for previews, settings, conflicts and destructive confirmations.
-- No permanent process sidebar; URL resolver, Google sync and settings are demand-driven menus.
+- No permanent process sidebar; URL resolver, Google sync, sample timetable and settings are demand-driven menus.
 
 ### Persistence
 

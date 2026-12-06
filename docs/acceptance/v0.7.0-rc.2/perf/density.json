@@ -1,0 +1,28 @@
+{
+ "rc1": {
+  "visibleText": "terics 课序 v0.7.0-rc.1 本地工作台 · 尚未导入课表 导入 本地优先 · 不上传 把课表带进来。 导入学校导出的 ICS、教务 CSV/HTML/XLSX，或扩展交接的课表。按教学周整理、批量编辑，再导出标准日历文件。 选择文件 载入示例课表 支持拖放多个文件；ICS 原文件会保留在工作区中，不会被覆盖。 拖入课表文件 ICS · CSV · HTML · XLSX · .terics.json ≤ 10 MiB / 文件 文件只在当前浏览器内解析和保存 不要求账号，不发送遥测 保留原始 ICS 行，导出尽量无损",
+  "visibleChars": 232,
+  "controls": 8,
+  "appbarControls": 5,
+  "importEntries": [
+   "导入"
+  ],
+  "descriptionBlocks": [
+   "本地优先 · 不上传",
+   "导入学校导出的 ICS、教务 CSV/HTML/XLSX，或扩展交接的课表。按教学周整理、批量编辑，再导出标准日历文件。",
+   "支持拖放多个文件；ICS 原文件会保留在工作区中，不会被覆盖。"
+  ]
+ },
+ "rc2": {
+  "visibleText": "terics i 导入课表 ICS · CSV · HTML · XLSX · terics.json",
+  "visibleChars": 40,
+  "controls": 5,
+  "appbarControls": 3,
+  "importEntries": [
+   "导入课表\n          ICS · CSV · HTM"
+  ],
+  "descriptionBlocks": [
+   "ICS · CSV · HTML · XLSX · terics.json"
+  ]
+ }
+}

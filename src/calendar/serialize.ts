@@ -1,5 +1,6 @@
 import { foldContentLine } from "./content";
-import type { CalendarDocument, CalendarSource, ExportOptions, ExportResult, IcsComponent, IcsProperty } from "./types";
+import { textValue } from "./values";
+import type { CalendarDocument, CalendarSource, ExportOptions, ExportResult, IcsComponent, IcsProperty, TimezoneConflict } from "./types";
 
 const KNOWN_TOP = new Set(["VEVENT", "VTODO", "VJOURNAL", "VFREEBUSY", "VTIMEZONE"]);
 
@@ -85,15 +86,81 @@ function groupTitle(doc: CalendarDocument, groupId: string): { id: string; title
   return { id: group.id, title: group.title };
 }
 
-function componentFingerprint(component: IcsComponent): string {
-  return JSON.stringify({
-    properties: component.properties,
-    components: component.components.map((child) => componentFingerprint(child)),
-  });
+function canonicalFingerprint(component: IcsComponent): string {
+  const properties = component.properties
+    .map((property) => {
+      const params = property.params
+        .map((param) => `${param.name.toUpperCase()}=${[...param.values].join(",")}`)
+        .sort();
+      return `${property.name.toUpperCase()};${params.join(";")}:${property.value.trim()}`;
+    })
+    .sort();
+  const children = component.components.map((child) => canonicalFingerprint(child)).sort();
+  return JSON.stringify([component.name, properties, children]);
+}
+
+interface TimezoneDefinition {
+  sourceTitle: string;
+  fingerprint: string;
+}
+
+export function analyzeTimezoneConflicts(doc: CalendarDocument): TimezoneConflict[] {
+  const definitions = new Map<string, TimezoneDefinition[]>();
+  for (const source of doc.sources) {
+    for (const component of source.calendar.components) {
+      if (component.name !== "VTIMEZONE") continue;
+      const tzid = componentTzid(component);
+      if (!tzid) continue;
+      const list = definitions.get(tzid) ?? [];
+      list.push({ sourceTitle: source.title, fingerprint: canonicalFingerprint(component) });
+      definitions.set(tzid, list);
+    }
+  }
+  const conflicts: TimezoneConflict[] = [];
+  for (const [tzid, list] of definitions) {
+    const fingerprints = new Set(list.map((entry) => entry.fingerprint));
+    if (fingerprints.size < 2) continue;
+    let affectedEvents = 0;
+    const samples: string[] = [];
+    for (const source of doc.sources) {
+      for (const component of source.calendar.components) {
+        if (component.name !== "VEVENT") continue;
+        const usesTzid = component.properties.some(
+          (property) => property.params.some((param) => param.name === "TZID" && param.values.includes(tzid)),
+        );
+        if (!usesTzid) continue;
+        affectedEvents += 1;
+        if (samples.length < 3) samples.push(textValue(component, "SUMMARY") || "（无标题事件）");
+      }
+    }
+    conflicts.push({
+      tzid,
+      sourceTitles: [...new Set(list.map((entry) => entry.sourceTitle))],
+      affectedEvents,
+      samples,
+    });
+  }
+  return conflicts;
+}
+
+export class TimezoneConflictError extends Error {
+  conflicts: TimezoneConflict[];
+  constructor(conflicts: TimezoneConflict[]) {
+    super(
+      `时区定义冲突（${conflicts.map((conflict) => conflict.tzid).join("、")}）：导出会被阻止，请选择保留第一份定义或取消`,
+    );
+    this.name = "TimezoneConflictError";
+    this.conflicts = conflicts;
+  }
 }
 
 export function serializeDocument(doc: CalendarDocument, options: ExportOptions): ExportResult {
   const warnings: string[] = [];
+  const timezonePolicy = options.timezonePolicy ?? "block";
+  const timezoneProblems = analyzeTimezoneConflicts(doc);
+  if (timezoneProblems.length > 0 && timezonePolicy !== "first") {
+    throw new TimezoneConflictError(timezoneProblems);
+  }
   const now = options.now ?? new Date();
   const dtstamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const selected = options.mode === "selected" ? options.selectedEventKeys ?? new Set<string>() : null;
@@ -130,9 +197,10 @@ export function serializeDocument(doc: CalendarDocument, options: ExportOptions)
         }
         const existing = timezones.get(tzid);
         if (existing) {
-          if (componentFingerprint(existing) !== componentFingerprint(component) && !timezoneConflicts.includes(tzid)) {
+          if (canonicalFingerprint(existing) !== canonicalFingerprint(component) && !timezoneConflicts.includes(tzid)) {
             timezoneConflicts.push(tzid);
-            warnings.push(`时区 ${tzid} 在不同来源中的定义不一致；导出保留第一份定义，未被静默替换`);
+            const affected = timezoneProblems.find((conflict) => conflict.tzid === tzid)?.affectedEvents ?? 0;
+            warnings.push(`时区 ${tzid} 在不同来源中的定义不一致（影响 ${affected} 个事件）；已按明确选择保留第一份定义`);
           }
           continue;
         }

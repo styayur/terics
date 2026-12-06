@@ -8,6 +8,8 @@
 
 v0.7 is **document-first**. The home screen is one import action; the workbench is the teaching-week timetable. URL resolution, Google sync and semester settings exist on demand, not as a permanent process sidebar.
 
+v0.7.0-rc.2 refines density: the empty state is a single centered import zone with one low-contrast format line, and the rest of the product lives behind the circle **i** (three native dialog tabs) and the 更多 menu.
+
 ## Domain
 
 1. Teaching-week ruler and semester cadence.
@@ -47,14 +49,16 @@ The palette is low-saturation and light. There is no black top bar, no saturated
 ```text
 App bar (56px): brand · save state · undo/redo · import · menu
 Main:
-  empty: one statement, two actions, one drop card
+  empty: one centered import zone (click / drag / Enter / Space / touch),
+         one line `ICS · CSV · HTML · XLSX · terics.json`
   workbench: document heading + view tabs + week nav + filter
-             conflict banner (conditional)
+             conflict banner (conditional) / warning banner (conditional)
              week ruler
              week grid OR grouped list
              selection bar (conditional)
 Inspector: right panel ≥720px; bottom sheet at 390px
 Dialogs: native <dialog>, bottom sheet on mobile
+App bar: brand · transient save flash · undo/redo · import · info (i) · 更多 menu
 ```
 
 - No permanent process sidebar, no dashboard cards, no giant hero.
@@ -63,7 +67,8 @@ Dialogs: native <dialog>, bottom sheet on mobile
 
 ## Components
 
-- **Empty state:** `把课表带进来。`, one primary “选择文件”, one secondary “载入示例课表”, a keyboard-focusable drop card, three local-first facts. No product tour.
+- **Empty state:** one centered import zone (icon, one line `ICS · CSV · HTML · XLSX · terics.json`), click/multi-drop/keyboard/touch equivalent, ≥44×44 hit areas. No hero copy, principles, brand tag or version label. The sample timetable lives in the 更多 menu.
+- **Info dialog:** circle **i** in the app bar, 24px icon with ≥44×44 hit area; native dialog with three tabs (当前工作区 / 使用 / 关于), `role=tablist` + ArrowLeft/Right/Home/End, Escape closes and focus returns to the trigger. Content is `textContent` only — imported file text is never interpreted as markup.
 - **Week ruler:** numbered notches, selected state, current teaching week; horizontal scroll on mobile.
 - **Week grid:** 12 fixed period rows (`--row: 64px`), seven weekday columns, sticky period labels, lane assignment for overlaps, all-day strip above the grid.
 - **Course block:** summary, location, time; selected outline; conflict/cancelled variants use geometry plus text.
@@ -82,10 +87,10 @@ Dialogs: native <dialog>, bottom sheet on mobile
 
 ## States
 
-- Empty, import preview, import error, partial warnings, merged/duplicate, UID conflict.
+- Empty, import preview, import error, partial warnings (warning banner), merged/duplicate, UID conflict, timezone-conflict export block.
 - Selected, multi-selected, inspected, batch impact, destructive confirmation.
 - Conflict, cancelled, rescheduled, makeup, all-day.
-- Saved / saving / save failed (`#save-state`); undo/redo availability.
+- Saved as a transient flash; save failed keeps an explicit state; undo/redo availability.
 - Google unavailable without `VITE_GOOGLE_CLIENT_ID`; no silent fallback.
 
 ## Motion and accessibility
@@ -107,8 +112,9 @@ Dialogs: native <dialog>, bottom sheet on mobile
 
 ## Audit
 
+- **2026-12-06, v0.7.0-rc.2:** desktop 1440×900, tablet 768 and mobile 320/390 captures; no console errors; no document horizontal overflow at any width. Empty state measured at 40 visible characters, 5 visible controls and 1 description block, versus 232 characters, 8 controls and 3 blocks in rc.1 (same viewports, screenshot-backed). Info dialog keyboard path, focus restore and `textContent`-only rendering verified by e2e.
 - **2026-12-06, v0.7.0-rc.1:** desktop 1440×900 and mobile 390×844 captures; no console errors; document horizontal overflow absent; week canvas scrolls only on mobile.
 - **Swap test:** replacing the week ruler with generic tabs loses the teaching-week model; replacing the grid with cards loses multi-period geometry.
-- **Squint test:** the timetable remains dominant; metadata and controls stay subordinate.
-- **State test:** empty, preview, week, list, edit, batch, oversized error, large import, mobile inspector all captured.
-- **Evidence:** [desktop empty](../docs/acceptance/v0.7.0/screenshots/01-empty-desktop.png), [week](../docs/acceptance/v0.7.0/screenshots/03-week-desktop.png), [list](../docs/acceptance/v0.7.0/screenshots/04-list-grouped.png), [mobile](../docs/acceptance/v0.7.0/screenshots/10-week-mobile.png).
+- **Squint test:** the timetable remains dominant; metadata and controls stay subordinate. In rc.2 the empty state reads as one target, and the loaded workbench reads as the timetable first, chrome second.
+- **State test:** empty, preview, week, list, edit, batch, oversized error, large import, mobile inspector, duplicate preview, UID conflict, timezone-conflict block, WKST warning banner and info tabs all captured.
+- **Evidence:** [rc.2 empty](../docs/acceptance/v0.7.0-rc.2/after/rc2-empty-desktop.png), [rc.2 info](../docs/acceptance/v0.7.0-rc.2/after/rc2-info-usage.png), [rc.2 week](../docs/acceptance/v0.7.0-rc.2/after/rc2-week-desktop.png), [rc.2 mobile](../docs/acceptance/v0.7.0-rc.2/after/rc2-week-mobile.png); rc.1 set under [docs/acceptance/v0.7.0](../docs/acceptance/v0.7.0).

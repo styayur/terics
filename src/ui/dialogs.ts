@@ -47,10 +47,15 @@ export function showDialog(options: {
   const close = (): void => {
     if (dialog.open) dialog.close();
   };
+  const onBackdropClick = (event: MouseEvent): void => {
+    if (event.target === dialog) close();
+  };
+  dialog.addEventListener("click", onBackdropClick);
   closeButton.addEventListener("click", close);
   dialog.addEventListener(
     "close",
     () => {
+      dialog.removeEventListener("click", onBackdropClick);
       options.onClose?.();
       dialog.replaceChildren();
     },

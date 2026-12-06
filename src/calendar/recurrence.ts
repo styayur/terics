@@ -25,6 +25,7 @@ interface Rule {
   byDay: Array<{ weekday: number; ordinal: number }>;
   byMonthDay: number[];
   byMonth: number[];
+  weekStart: number;
 }
 
 const WEEKDAYS: Record<string, number> = { SU: 7, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
@@ -67,8 +68,22 @@ export function parseRrule(value: string): { rule?: Rule; unsupported: string[] 
       }
       const ordinal = match[1] ? Number(match[1]) : 0;
       if (match[1] && Math.abs(ordinal) > 5) unsupported.push(`BYDAY=${token}`);
+      if (freq === "WEEKLY" && ordinal !== 0) {
+        unsupported.push(`BYDAY=${token}`);
+        continue;
+      }
       byDay.push({ weekday: WEEKDAYS[match[2]!]!, ordinal });
     }
+  }
+  if (freq === "WEEKLY" && unsupported.some((entry) => entry.startsWith("BYDAY=") && /[+-]?\d/.test(entry))) {
+    return { unsupported };
+  }
+  const weekStartRaw = fields.get("WKST");
+  let weekStart = WEEKDAYS.MO!;
+  if (weekStartRaw !== undefined) {
+    const parsedWeekStart = WEEKDAYS[weekStartRaw];
+    if (parsedWeekStart === undefined) unsupported.push(`WKST=${weekStartRaw}`);
+    else weekStart = parsedWeekStart;
   }
   const byMonthDay = (fields.get("BYMONTHDAY") ?? "")
     .split(",")
@@ -89,6 +104,7 @@ export function parseRrule(value: string): { rule?: Rule; unsupported: string[] 
       byDay,
       byMonthDay,
       byMonth,
+      weekStart,
     },
     unsupported,
   };
@@ -118,7 +134,7 @@ function matchesRule(rule: Rule, start: ParsedDateTime, day: string): boolean {
     case "DAILY":
       return offset % rule.interval === 0;
     case "WEEKLY": {
-      const startWeekdayOffset = startWeekday - 1;
+      const startWeekdayOffset = (((startWeekday - rule.weekStart) % 7) + 7) % 7;
       const weekOffset = Math.floor((offset + startWeekdayOffset) / 7);
       if (weekOffset % rule.interval !== 0) return false;
       return rule.byDay.length

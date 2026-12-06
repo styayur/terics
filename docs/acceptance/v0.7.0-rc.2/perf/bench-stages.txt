@@ -1,0 +1,9 @@
+parseTimetableFile 10 ms
+rawCoursesToV2 24 ms
+generateIcsV2 303 ms
+ics bytes 2200998
+parseSource 60 ms
+planMerge 16 ms
+applyMerge 178 ms
+projectDocument 80 ms
+events 3840 components {"components":3843,"events":3840,"todos":0,"journals":0,"timezones":1}

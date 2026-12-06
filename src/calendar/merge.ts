@@ -26,10 +26,13 @@ export interface ApplyMergeResult {
   renamedEvents: number;
 }
 
-interface ExistingEvent {
+interface SeriesRecord {
   source: CalendarSource;
-  component: IcsComponent;
+  master: IcsComponent;
+  exceptions: IcsComponent[];
 }
+
+const VOLATILE_PROPERTIES = new Set(["SEQUENCE", "DTSTAMP", "LAST-MODIFIED"]);
 
 function startSignature(component: IcsComponent): string {
   const property = propertyOf(component, "DTSTART");
@@ -38,8 +41,46 @@ function startSignature(component: IcsComponent): string {
   return `${tzid}|${property.value.trim()}`;
 }
 
+function exceptionKey(component: IcsComponent): string {
+  const property = propertyOf(component, "RECURRENCE-ID");
+  if (!property) return "";
+  const tzid = property.params.find((param) => param.name === "TZID")?.values[0] ?? "";
+  return `${tzid}|${property.value.trim()}`;
+}
+
+export function eventFingerprint(component: IcsComponent): string {
+  const properties = component.properties
+    .filter((property) => !VOLATILE_PROPERTIES.has(property.name) && !property.name.startsWith("X-TERICS-"))
+    .map((property) => {
+      const params = property.params
+        .map((param) => `${param.name.toUpperCase()}=${[...param.values].join(",")}`)
+        .sort();
+      return `${property.name.toUpperCase()};${params.join(";")}:${property.value.trim()}`;
+    })
+    .sort();
+  const children = component.components.map((child) => eventFingerprint(child)).sort();
+  return JSON.stringify([component.name, properties, children]);
+}
+
 function eventComponents(source: CalendarSource): IcsComponent[] {
   return source.calendar.components.filter((component) => component.name === "VEVENT");
+}
+
+function collectSeries(source: CalendarSource): Map<string, SeriesRecord> {
+  const grouped = new Map<string, { masters: IcsComponent[]; exceptions: IcsComponent[] }>();
+  for (const component of eventComponents(source)) {
+    const uid = eventUid(component);
+    const entry = grouped.get(uid) ?? { masters: [], exceptions: [] };
+    if (propertyOf(component, "RECURRENCE-ID")) entry.exceptions.push(component);
+    else entry.masters.push(component);
+    grouped.set(uid, entry);
+  }
+  const records = new Map<string, SeriesRecord>();
+  for (const [uid, entry] of grouped) {
+    if (entry.masters.length === 0) continue;
+    records.set(uid, { source, master: entry.masters[0]!, exceptions: entry.exceptions });
+  }
+  return records;
 }
 
 function sourceHash(source: CalendarSource): string {
@@ -59,14 +100,24 @@ function uniqueUid(doc: CalendarDocument, incoming: IncomingBundle[], uid: strin
   return candidate;
 }
 
+type SeriesOutcome = "duplicate" | "content" | "exception";
+
+function compareSeries(existing: SeriesRecord, master: IcsComponent, exceptions: IcsComponent[]): SeriesOutcome {
+  if (eventFingerprint(existing.master) !== eventFingerprint(master)) return "content";
+  const known = new Set(existing.exceptions.map((entry) => `${exceptionKey(entry)}|${eventFingerprint(entry)}`));
+  for (const exception of exceptions) {
+    if (!known.has(`${exceptionKey(exception)}|${eventFingerprint(exception)}`)) return "exception";
+  }
+  return "duplicate";
+}
+
 export function planMerge(doc: CalendarDocument, incoming: IncomingBundle[]): MergePlan {
-  const existingByUid = new Map<string, ExistingEvent[]>();
+  const existingByUid = new Map<string, SeriesRecord[]>();
   for (const source of doc.sources) {
-    for (const component of eventComponents(source)) {
-      if (propertyOf(component, "RECURRENCE-ID")) continue;
-      const list = existingByUid.get(eventUid(component)) ?? [];
-      list.push({ source, component });
-      existingByUid.set(eventUid(component), list);
+    for (const [uid, record] of collectSeries(source)) {
+      const list = existingByUid.get(uid) ?? [];
+      list.push(record);
+      existingByUid.set(uid, list);
     }
   }
   const existingHashes = new Set(doc.sources.map(sourceHash));
@@ -76,52 +127,44 @@ export function planMerge(doc: CalendarDocument, incoming: IncomingBundle[]): Me
   const conflicts: MergePlan["conflicts"] = [];
   let eventCount = 0;
   let newEventCount = 0;
-  const seenUids = new Map<string, string>();
+  const seenIncoming = new Map<string, SeriesRecord[]>();
   for (const bundle of incoming) {
     if (duplicateHashSet.has(sourceHash(bundle.source))) continue;
-    for (const component of eventComponents(bundle.source)) {
-      if (propertyOf(component, "RECURRENCE-ID")) continue;
+    for (const [uid, record] of collectSeries(bundle.source)) {
       eventCount += 1;
-      const uid = eventUid(component);
-      const signature = startSignature(component);
-      const existing = existingByUid.get(uid) ?? [];
-      const matching = existing.find((entry) => startSignature(entry.component) === signature);
-      const other = existing.find((entry) => startSignature(entry.component) !== signature);
-      if (matching) {
+      const signature = startSignature(record.master);
+      const prior = [...(existingByUid.get(uid) ?? []), ...(seenIncoming.get(uid) ?? [])];
+      const sameStart = prior.filter((entry) => startSignature(entry.master) === signature);
+      const duplicateMatch = sameStart.find((entry) => compareSeries(entry, record.master, record.exceptions) === "duplicate");
+      if (duplicateMatch) {
         duplicates.push({
           key: `${bundle.source.id}\u001f${uid}`,
           uid,
-          summary: textValue(component, "SUMMARY"),
-          date: (propertyOf(component, "DTSTART")?.value ?? "").slice(0, 8),
+          summary: textValue(record.master, "SUMMARY"),
+          date: (propertyOf(record.master, "DTSTART")?.value ?? "").slice(0, 8),
           sourceTitle: bundle.source.title,
-          existingSourceTitle: matching.source.title,
+          existingSourceTitle: duplicateMatch.source.title,
         });
         continue;
       }
-      if (other) {
+      const contentMatch = sameStart[0] ?? prior.find((entry) => startSignature(entry.master) !== signature);
+      if (contentMatch) {
+        const outcome = compareSeries(contentMatch, record.master, record.exceptions);
         conflicts.push({
           key: `${bundle.source.id}\u001f${uid}`,
           uid,
-          summary: textValue(component, "SUMMARY"),
-          existingSummary: textValue(other.component, "SUMMARY"),
-          date: (propertyOf(component, "DTSTART")?.value ?? "").slice(0, 8),
+          summary: textValue(record.master, "SUMMARY"),
+          existingSummary: textValue(contentMatch.master, "SUMMARY"),
+          date: (propertyOf(record.master, "DTSTART")?.value ?? "").slice(0, 8),
           sourceTitle: bundle.source.title,
+          existingSourceTitle: contentMatch.source.title,
+          reason: startSignature(contentMatch.master) === signature ? (outcome === "exception" ? "exception" : "content") : "start",
         });
         continue;
       }
-      const prior = seenUids.get(uid);
-      if (prior !== undefined) {
-        duplicates.push({
-          key: `${bundle.source.id}\u001f${uid}`,
-          uid,
-          summary: textValue(component, "SUMMARY"),
-          date: (propertyOf(component, "DTSTART")?.value ?? "").slice(0, 8),
-          sourceTitle: bundle.source.title,
-          existingSourceTitle: prior,
-        });
-        continue;
-      }
-      seenUids.set(uid, bundle.source.title);
+      const list = seenIncoming.get(uid) ?? [];
+      list.push(record);
+      seenIncoming.set(uid, list);
       newEventCount += 1;
     }
   }

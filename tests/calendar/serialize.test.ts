@@ -161,7 +161,8 @@ describe("calendar serialization", () => {
     const doc = await makeDoc(first);
     const parsedSecond = await parseSource({ text: second, fileName: "second.ics", kind: "ics" });
     doc.sources.push(parsedSecond.source);
-    const exported = serializeDocument(doc, { mode: "all" });
+    expect(() => serializeDocument(doc, { mode: "all" })).toThrow(/时区定义冲突/);
+    const exported = serializeDocument(doc, { mode: "all", timezonePolicy: "first" });
     expect(exported.text.match(/BEGIN:VTIMEZONE/g)).toHaveLength(1);
     expect(exported.warnings.join("")).toContain("定义不一致");
   });

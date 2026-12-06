@@ -9,7 +9,8 @@ test.describe("workbench", () => {
     await gotoApp(page);
     await expectEmptyState(page);
 
-    await page.click("#sample-load");
+    await page.click("#menu-button");
+    await page.click("#menu-sample");
     await expect(page.locator("#dialog-root")).toContainText("事件总数");
     await confirmImport(page);
 
@@ -58,6 +59,7 @@ test.describe("workbench", () => {
     const errors = trackErrors(page);
     await gotoApp(page);
     await importSample(page);
+    await expect(page.locator("#save-state")).toContainText("已保存");
 
     await page.click("#menu-button");
     const downloadPromise = page.waitForEvent("download");
@@ -72,7 +74,6 @@ test.describe("workbench", () => {
     expect(calendar.getAllSubcomponents("vevent")).toHaveLength(62);
     expect(calendar.getAllSubcomponents("vtimezone").length).toBeGreaterThanOrEqual(1);
 
-    await expect(page.locator("#save-state")).toContainText("已保存到本机");
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("#workbench-view")).toBeVisible();
     await expect(page.locator("#doc-title")).toHaveText("csv-sample 课表");
@@ -145,5 +146,33 @@ test.describe("workbench", () => {
     await page.getByRole("menuitem", { name: "查看与编辑" }).click();
     await expect(page.locator("#inspector")).toBeVisible();
     await expect(page.locator("#inspector-summary")).toBeVisible();
+  });
+
+  test("surfaces unsupported recurrence rules instead of hiding them", async ({ page }) => {
+    const errors = trackErrors(page);
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//terics test//EN",
+      "X-WR-CALNAME:重复规则来源",
+      "BEGIN:VEVENT",
+      "UID:wkst-invalid@terics.test",
+      "DTSTAMP:20260901T000000Z",
+      "DTSTART;TZID=Asia/Shanghai:20260902T080000",
+      "DTEND;TZID=Asia/Shanghai:20260902T094000",
+      "SUMMARY:WKST 测试",
+      "RRULE:FREQ=WEEKLY;COUNT=4;WKST=XX",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+    await gotoApp(page);
+    await page.locator("#file-input").setInputFiles({ name: "wkst.ics", mimeType: "text/calendar", buffer: Buffer.from(ics) });
+    await confirmImport(page);
+    await expect(page.locator("#warning-banner")).toBeVisible();
+    await expect(page.locator("#warning-text")).toContainText("1 条");
+    await page.click("#warning-open");
+    await expect(page.locator("#dialog-root")).toContainText("暂不支持的重复规则");
+    await expect(page.locator("#dialog-root")).toContainText("WKST=XX");
+    expect(errors).toEqual([]);
   });
 });
