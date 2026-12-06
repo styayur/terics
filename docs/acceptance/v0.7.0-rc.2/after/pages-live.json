@@ -1,0 +1,16 @@
+{
+  "emptyTitle": "导入课表",
+  "emptyVisible": true,
+  "importZone": true,
+  "legacySampleButton": 0,
+  "aboutText": "信息✕当前工作区使用关于当前还没有导入课表。导入的 ICS、CSV、HTML、XLSX 与工作区文件都只在这个浏览器里解析和保存。保存与验证编辑后自动保存到本机浏览器 IndexedDB；关闭标签页或离线后仍可恢复。每次载入工作区都会校验 schema、事件配额与来源数量，损坏数据不会静默覆盖。ICS 原始行在本地文档中逐行保留；转换格式的导入文件同时保留原始备份，可再次下载。撤销历史保存在内存中（最多 40 步），关闭页面后不会保留。当前限制：最多 8 个来源、20,000 个组件、12,000 个发生事件；单个重复系列最多 500 个实例。导入支持 ICS、教务 CSV / HTML / XLSX、terics 工作区 JSON，以及浏览器扩展交接的课表。可以一次导入多个文件；导入前会显示合并预览，逐项列出重复、修订和 UID 冲突。单个 ICS 上限 10 MiB，工作区上限 24 MiB，最多 8 个来源。浏览器扩展可以把教务课表交接给这个页面；交接内容只在本地解析，导入前同样显示预览。示例课表在右上角「更多操作」菜单中。编辑点击事件选中，再次点击或从右键菜单打开详情与编辑。支持修改标题、地点、教师与备注；批量选择后统一编辑。课程组用于整理课程，但不会仅凭名称自动合并外部 ICS 的事件。重复系列默认按整体系列修改；复杂单次例外编辑计划在 v0.8.0。撤销与重做覆盖导入、编辑、分组和删除；历史最多 40 步。快捷键Ctrl+O：导入文件Ctrl+S：下载工作区 JSONCtrl+Z / Ctrl+Shift+Z 或 Ctrl+Y：撤销 / 重做Delete：删除选中事件Esc：关闭菜单、详情或清除选择导出与安全导出保留 UID、RRULE、RECURRENCE-ID、VALARM、TZID、X-* 与未知合法属性。时区定义冲突时会阻止导出，并要求你明确选择保留第一份定义或分别导出各来源。工作区 JSON 可整体保存并在之后打开恢复，包含原始备份与课程组。文件不上传、不要求账号、不发送遥测，也不加载外部字体或图标。Google Calendar 同步完全可选，需要你主动授权并预览确认。terics · Syllabus / Refinementv0.7.0-rc.2 · 候选版（Release Candidate）关于本地优先的课表工作台：导入、按教学周整理、批量编辑，再导出标准 ICS。桌面版与浏览器扩展共用同一套本地处理逻辑。源码与问题反馈：github.com/styayur/terics发行与文档：Releases · READMEMIT License。此页面是静态站点，可离线使用。外部依赖与边界Google OAuth 与 Google Calendar 写入需要你主动连接；未连接时不会发起网络请求。真实教务系统登录属于外部条件，Web 端不读取 Cookie 或密码。本版本不包含账号系统、遥测、第三方分析 SDK、远程课表存储或外部字体 / 图标请求。当前为 v0.7.0 的候选版；稳定发行仍需完成稳定门禁。",
+  "focusAfterEscape": "info-button",
+  "docMeta": "1 个来源 · 62 个发生事件 · 6 个课程组",
+  "weekBlocks": 3,
+  "mobileOverflow": 0,
+  "consoleErrors": [],
+  "externalRequests": [],
+  "sha": "b2a94e1",
+  "pagesRun": 47647953261,
+  "capturedAt": "2026-12-06T12:14:55.266Z"
+}
