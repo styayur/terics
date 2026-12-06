@@ -7,507 +7,159 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: https://www.googleapis.com; frame-src https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
-    <meta name="theme-color" content="#111410" />
+    <meta name="theme-color" content="#f8faf6" />
     <meta
       name="description"
-      content="terics 在浏览器本地识别高校教务网址或课表 HTML、CSV、XLSX，生成 Google Calendar 兼容 ICS，不上传课表。"
+      content="terics 课序：本地优先的课表工作台。导入 ICS 或教务课表，按周整理课程，导出标准 ICS。文件不上传。"
     />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <title>terics — 课表转 ICS</title>
+    <title>terics · 课序</title>
   </head>
   <body>
-    <div class="noise" aria-hidden="true"></div>
-    <header class="topbar">
-      <a class="wordmark" href="./" aria-label="terics 首页">
-        <span class="mark" aria-hidden="true">
-          <svg viewBox="0 0 40 40" role="img">
-            <path d="M5 9h30M5 20h21M5 31h30" />
-            <circle cx="31" cy="20" r="5" />
-            <path d="M31 12v4M31 24v4M23 20h4M35 20h4" />
-          </svg>
-        </span>
-        <span class="wordmark-text">TERICS</span>
-        <span class="wordmark-version">v0.6.0-rc.2</span>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+    <header class="appbar">
+      <a class="brand" href="./" aria-label="terics 课序首页">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h16M4 12h10M4 18h16" />
+          <circle cx="18.5" cy="12" r="2.5" />
+        </svg>
+        <span class="brand-name">terics</span>
+        <span class="brand-tag">课序</span>
+        <span class="brand-version" id="version-label">v0.7.0-rc.1</span>
       </a>
-      <div class="topbar-center">
-        <span>UNIVERSITY TIMETABLE → ICALENDAR</span>
-        <span class="rule"></span>
-        <span>BUILD RC.1</span>
+      <span class="appbar-status" id="save-state" role="status" aria-live="polite">本地工作台</span>
+      <div class="appbar-actions">
+        <button type="button" class="icon-button" id="undo-button" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2" /></svg>
+        </button>
+        <button type="button" class="icon-button" id="redo-button" aria-label="重做" title="重做 (Ctrl+Shift+Z)" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12H10a5 5 0 0 0 0 10h2" /></svg>
+        </button>
+        <button type="button" class="quiet-button" id="import-button">导入</button>
+        <button type="button" class="icon-button" id="menu-button" aria-label="更多操作" aria-haspopup="menu" aria-expanded="false" title="更多">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="12" cy="19" r="1.2" /></svg>
+        </button>
       </div>
-      <div class="local-badge" title="文件只在当前浏览器标签页内处理">
-        <span class="pulse"></span>
-        LOCAL / 0 UPLOAD
+      <div class="app-menu" id="app-menu" role="menu" hidden>
+        <button type="button" role="menuitem" id="menu-open-workspace">打开工作区 JSON…</button>
+        <button type="button" role="menuitem" id="menu-save-workspace">保存工作区 JSON</button>
+        <hr />
+        <button type="button" role="menuitem" id="menu-export-all">导出全部事件 .ics</button>
+        <button type="button" role="menuitem" id="menu-export-selected" disabled>导出选中事件 .ics</button>
+        <hr />
+        <button type="button" role="menuitem" id="menu-settings">学期、作息与数据源…</button>
+        <button type="button" role="menuitem" id="menu-url">识别教务网址…</button>
+        <button type="button" role="menuitem" id="menu-google">Google Calendar 同步…</button>
+        <hr />
+        <button type="button" role="menuitem" id="menu-about">关于与隐私</button>
       </div>
     </header>
 
-    <div class="app-shell">
-      <aside class="rail" aria-label="流程和隐私说明">
-        <div class="rail-kicker">CONVERSION MANIFEST</div>
-        <ol class="steps" id="steps">
-          <li data-step="select" class="active">
-            <span class="step-number">01</span>
-            <span><strong>选择来源</strong><small>教务网址 / 文件 / 扩展</small></span>
-          </li>
-          <li data-step="detect">
-            <span class="step-number">02</span>
-            <span><strong>自动识别</strong><small>内容嗅探 / Connector</small></span>
-          </li>
-          <li data-step="timing">
-            <span class="step-number">03</span>
-            <span><strong>确认时间</strong><small>学期与节次</small></span>
-          </li>
-          <li data-step="preview">
-            <span class="step-number">04</span>
-            <span><strong>预览课程</strong><small>检查冲突</small></span>
-          </li>
-          <li data-step="export">
-            <span class="step-number">05</span>
-            <span><strong>导出 ICS</strong><small>导入 Google Calendar</small></span>
-          </li>
-        </ol>
-
-        <div class="rail-block privacy-block">
-          <div class="block-label">PRIVACY CONTROL</div>
-          <p>网址只在本地识别，课表文件由浏览器 JavaScript 在本地解析。没有后端、没有 Cookie、没有上传请求。</p>
-          <div class="privacy-meter">
-            <span>LOCAL ONLY</span>
-            <span class="meter-track"><i></i></span>
-            <span>100%</span>
+    <main id="main">
+      <section class="empty-view" id="empty-view" aria-labelledby="empty-title">
+        <div class="empty-copy">
+          <p class="eyebrow">本地优先 · 不上传</p>
+          <h1 id="empty-title">把课表带进来。</h1>
+          <p class="empty-lede">
+            导入学校导出的 ICS、教务 CSV/HTML/XLSX，或扩展交接的课表。按教学周整理、批量编辑，再导出标准日历文件。
+          </p>
+          <div class="empty-actions">
+            <button type="button" class="primary-button" id="empty-import">选择文件</button>
+            <button type="button" class="secondary-button" id="sample-load">载入示例课表</button>
           </div>
+          <p class="empty-hint">支持拖放多个文件；ICS 原文件会保留在工作区中，不会被覆盖。</p>
+        </div>
+        <div class="drop-card" id="empty-drop" tabindex="0" role="button" aria-label="拖入课表文件，或按回车选择文件">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 8v22M15 17l9-9 9 9" />
+            <path d="M8 30v8h32v-8" />
+          </svg>
+          <strong>拖入课表文件</strong>
+          <span>ICS · CSV · HTML · XLSX · .terics.json</span>
+          <span class="mono">≤ 10 MiB / 文件</span>
+        </div>
+        <ul class="empty-facts">
+          <li>文件只在当前浏览器内解析和保存</li>
+          <li>不要求账号，不发送遥测</li>
+          <li>保留原始 ICS 行，导出尽量无损</li>
+        </ul>
+      </section>
+
+      <section class="workbench-view" id="workbench-view" hidden aria-labelledby="doc-title">
+        <div class="workbench-toolbar" role="toolbar" aria-label="课表工具栏">
+          <div class="doc-heading">
+            <h1 id="doc-title">我的课表</h1>
+            <p class="doc-meta" id="doc-meta">—</p>
+          </div>
+          <div class="view-switch" role="tablist" aria-label="视图切换">
+            <button type="button" class="view-tab is-active" id="view-week" role="tab" aria-selected="true" data-view="week">周视图</button>
+            <button type="button" class="view-tab" id="view-list" role="tab" aria-selected="false" data-view="list">列表</button>
+          </div>
+          <div class="week-nav" id="week-nav">
+            <button type="button" class="icon-button" id="prev-week" aria-label="上一周">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+            </button>
+            <span class="week-label" id="week-label" aria-live="polite">第 1 周</span>
+            <button type="button" class="icon-button" id="next-week" aria-label="下一周">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
+            </button>
+            <button type="button" class="icon-button" id="week-info" aria-label="本周概览" title="本周概览">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8.2v.2" /></svg>
+            </button>
+          </div>
+          <label class="filter-field">
+            <span class="visually-hidden">筛选课程</span>
+            <input type="search" id="filter-input" placeholder="筛选课程、地点或教师" autocomplete="off" />
+          </label>
         </div>
 
-        <div class="rail-block format-block">
-          <div class="block-label">FORMAT MATRIX</div>
-          <div class="matrix-row"><span>CSV</span><span class="ok">VERIFIED</span></div>
-          <div class="matrix-row"><span>HTML 表格</span><span class="ok">VERIFIED</span></div>
-          <div class="matrix-row"><span>XLSX</span><span class="ok">VERIFIED</span></div>
-          <div class="matrix-row"><span>.TERICS.JSON</span><span class="ok">V2</span></div>
-          <div class="matrix-row"><span>WHUT JWAPP</span><span class="ok">VERIFIED</span></div>
-          <div class="matrix-row"><span>SIS CONNECTORS</span><span class="ok">5 PROTOCOLS</span></div>
-          <div class="matrix-row muted"><span>旧版二进制 XLS</span><span>N/A</span></div>
+        <div class="conflict-banner" id="conflict-banner" hidden>
+          <span id="conflict-text">检测到时间冲突</span>
+          <button type="button" class="link-button" id="conflict-open">查看冲突</button>
         </div>
 
-        <div class="rail-foot">
-          <span>RFC 5545</span>
-          <span>Asia/Shanghai</span>
+        <div class="week-ruler-host" id="week-ruler"></div>
+
+        <div class="view-panel" id="week-panel">
+          <div id="week-host"></div>
+          <p class="week-empty" id="week-empty" hidden>这一周没有课程。可以切换到列表查看整个学期，或导入更多课表。</p>
         </div>
-      </aside>
+        <div class="view-panel" id="list-panel" hidden>
+          <div id="list-host"></div>
+        </div>
 
-      <main class="workbench">
-        <section class="panel ingest-panel" aria-labelledby="ingest-title">
-          <div class="panel-heading">
-            <div>
-              <div class="eyebrow">01 / INGEST</div>
-              <h1 id="ingest-title">Bring your timetable.</h1>
-            </div>
-            <div class="status-chip idle" id="parse-status" aria-live="polite">
-              <span class="status-dot"></span>
-              <span id="parse-status-text">等待网址或文件</span>
-            </div>
-          </div>
-
-          <div class="url-intake" id="url-dropzone" tabindex="0" role="region" aria-labelledby="url-intake-title">
-            <div class="url-intake-head">
-              <div>
-                <div class="eyebrow">URL-FIRST / LOCAL RESOLVER</div>
-                <h2 id="url-intake-title">Drop your university portal URL.</h2>
-                <p>拖入、粘贴或输入已登录的教务系统网址。terics 只做学校与 Connector 识别，不向目标网址发送后台请求。</p>
-              </div>
-              <span class="url-mode-note">ZERO BACKEND<br />NO URL UPLOAD</span>
-            </div>
-            <form class="url-form" id="url-form" novalidate>
-              <label class="field wide" for="url-input">
-                <span>教务系统网址</span>
-                <div class="url-input-row">
-                  <input id="url-input" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://jwxt.whut.edu.cn/jwapp/…" />
-                  <button type="submit" class="primary" id="url-submit">识别学校</button>
-                </div>
-              </label>
-            </form>
-            <div class="url-helper">
-              <span>支持 <code>text/uri-list</code>、<code>text/plain</code>、<code>text/html</code> 拖拽；HTML 只提取链接，不执行。</span>
-              <span id="url-bridge-state">扩展桥接：等待检测</span>
-            </div>
-            <div class="url-result" id="url-result" hidden aria-live="polite">
-              <div class="url-result-head">
-                <div>
-                  <span class="readout-label">RESOLUTION</span>
-                  <strong id="url-result-school">—</strong>
-                </div>
-                <span class="status-chip" id="url-result-status">UNKNOWN</span>
-              </div>
-              <div class="url-result-grid">
-                <div><span>VENDOR</span><strong id="url-result-vendor">—</strong></div>
-                <div><span>CONNECTOR</span><strong id="url-result-connector">—</strong></div>
-                <div><span>CONFIDENCE</span><strong id="url-result-confidence">—</strong></div>
-                <div><span>METHOD</span><strong id="url-result-method">—</strong></div>
-              </div>
-              <p class="url-next-action" id="url-next-action">—</p>
-              <ul class="url-evidence" id="url-evidence"></ul>
-              <div class="url-result-actions">
-                <button type="button" class="primary" id="url-open">打开教务系统</button>
-                <span>登录后点击 terics 扩展提取；Web 不读取 Cookie 或密码。</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择课表文件">
-            <input
-              id="file-input"
-              type="file"
-              accept=".html,.htm,.csv,.txt,.json,.xls,.xlsx,text/csv,text/html,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              hidden
-            />
-            <div class="dropzone-crosshair" aria-hidden="true"></div>
-            <div class="dropzone-icon" aria-hidden="true">
-              <svg viewBox="0 0 64 64">
-                <path d="M32 8v32M20 20l12-12 12 12" />
-                <path d="M10 38v14h44V38" />
-                <path d="M17 45h8M39 45h8" />
-              </svg>
-            </div>
-            <div class="dropzone-copy">
-              <strong>或者拖入课表文件，点击选择</strong>
-              <span>保留文件导入回退，自动识别内容，不依赖扩展名 · 最大 10 MiB</span>
-            </div>
-            <div class="dropzone-tags">
-              <span>HTML</span><span>HTM</span><span>CSV</span><span>XLSX</span><span>HTML 伪装 .XLS</span>
-            </div>
-          </div>
-
-          <div class="sample-strip">
-            <span class="sample-label">文件回退 / 载入测试样本</span>
-            <button type="button" class="sample-button" data-sample="csv">CSV / 结构化清单</button>
-            <button type="button" class="sample-button" data-sample="html">HTML / 青果列表</button>
-            <button type="button" class="sample-button" data-sample="xlsx">XLSX / 周网格</button>
-            <button type="button" class="sample-button" data-sample="json">.terics.json / 扩展交接</button>
-          </div>
-
-          <div class="parse-readout" id="parse-readout" hidden>
-            <div class="readout-file">
-              <span class="readout-label">SOURCE</span>
-              <strong id="source-file">—</strong>
-              <span id="source-meta">—</span>
-            </div>
-            <div class="readout-stat">
-              <span class="readout-label">FORMAT</span>
-              <strong id="detected-format">—</strong>
-            </div>
-            <div class="readout-stat">
-              <span class="readout-label">CONFIDENCE</span>
-              <strong id="detected-confidence">—</strong>
-            </div>
-            <div class="readout-stat">
-              <span class="readout-label">COURSES</span>
-              <strong id="parsed-course-count">0</strong>
-            </div>
-          </div>
-
-          <div class="issue-box" id="issue-box" hidden>
-            <div class="issue-heading">
-              <span>解析提示</span>
-              <span id="issue-count">0</span>
-            </div>
-            <ul id="issue-list"></ul>
-          </div>
-        </section>
-
-        <section class="panel settings-panel" id="settings-panel" aria-labelledby="settings-title">
-          <div class="panel-heading compact">
-            <div>
-              <div class="eyebrow">02 / CALIBRATE</div>
-              <h2 id="settings-title">确认学期与节次</h2>
-            </div>
-            <div class="heading-note">修改后自动重新计算</div>
-          </div>
-
-          <div class="field-grid">
-            <label class="field wide">
-              <span>日历名称</span>
-              <input id="calendar-title" type="text" maxlength="80" autocomplete="off" />
-            </label>
-            <label class="field">
-              <span>第 1 周周一</span>
-              <input id="semester-start" type="date" required />
-              <small id="monday-hint">必须是周一；选择其他日期会自动对齐。</small>
-            </label>
-            <label class="field">
-              <span>时区</span>
-              <input id="timezone" type="text" value="Asia/Shanghai" readonly />
-              <small>固定为 Asia/Shanghai（UTC+08:00）</small>
-            </label>
-            <label class="field">
-              <span>教学周数</span>
-              <input id="teaching-weeks" type="number" min="1" max="30" value="20" />
-              <small>影响学期边界提示，不自动补造课程。</small>
-            </label>
-            <label class="field">
-              <span>课前提醒</span>
-              <select id="alarm-minutes">
-                <option value="0">不提醒</option>
-                <option value="5">提前 5 分钟</option>
-                <option value="10">提前 10 分钟</option>
-                <option value="15">提前 15 分钟</option>
-                <option value="30">提前 30 分钟</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="period-section">
-            <div class="period-heading">
-              <div>
-                <h3>节次时间</h3>
-                <p>多节连堂使用首节开始与末节结束。可直接修正学校作息。</p>
-              </div>
-              <button type="button" class="text-button" id="reset-periods">恢复标准作息</button>
-            </div>
-            <div class="period-grid" id="period-grid" aria-label="自定义节次时间"></div>
-          </div>
-        </section>
-
-        <section class="panel preview-panel" id="preview-panel" aria-labelledby="preview-title">
-          <div class="panel-heading compact preview-heading">
-            <div>
-              <div class="eyebrow">03 / TIMETABLE</div>
-              <h2 id="preview-title">教学周课表</h2>
-              <p class="heading-note preview-intro">课程块按真实节次落位；点击课程查看来源、教师、教室和调课状态。</p>
-            </div>
-            <div class="preview-actions">
-              <label class="mini-field">
-                <span>周次</span>
-                <select id="week-filter"><option value="all">全部</option></select>
-              </label>
-              <label class="mini-field search-field">
-                <span>筛选</span>
-                <input id="course-filter" type="search" placeholder="课程 / 教师 / 地点" />
-              </label>
-              <div class="preview-view-switch" role="tablist" aria-label="预览视图">
-                <button type="button" class="view-tab active" id="view-grid" role="tab" aria-selected="true">课表</button>
-                <button type="button" class="view-tab" id="view-list" role="tab" aria-selected="false">清单</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="teaching-week-ruler">
-            <div class="week-ruler-heading">
-              <span class="block-label">TEACHING WEEKS</span>
-              <strong id="current-week-label">等待课表</strong>
-            </div>
-            <div class="week-ruler" id="week-ruler" role="tablist" aria-label="教学周选择"></div>
-          </div>
-
-          <div class="provenance-ledger" id="provenance-ledger" hidden aria-label="提取来源与验证">
-            <div><span>SOURCE</span><strong id="provenance-source">—</strong></div>
-            <div><span>TERM</span><strong id="provenance-term">—</strong></div>
-            <div><span>EXTRACTED</span><strong id="provenance-time">—</strong></div>
-            <div><span>VALIDATION</span><strong id="provenance-status">—</strong></div>
-          </div>
-
-          <div class="preview-summary" id="preview-summary" aria-label="课表摘要">
-            <div><span>EVENTS</span><strong id="event-count">0</strong></div>
-            <div><span>DATE RANGE</span><strong id="date-range">—</strong></div>
-            <div><span>CONFLICTS</span><strong id="conflict-count">0</strong></div>
-            <div><span>WEEKS</span><strong id="week-count">—</strong></div>
-          </div>
-
-          <div class="empty-state" id="preview-empty">
-            <span class="empty-index">00</span>
-            <p>解析文件后，这里会按教学周展开课表。</p>
-          </div>
-
-          <div class="timetable-shell" id="timetable-shell" hidden>
-            <div class="timetable-legend" aria-label="课程状态图例">
-              <span><i class="legend-mark normal"></i>正常</span>
-              <span><i class="legend-mark cancelled"></i>停课</span>
-              <span><i class="legend-mark rescheduled"></i>调课</span>
-              <span><i class="legend-mark makeup"></i>补课</span>
-              <span><i class="legend-mark conflict"></i>冲突</span>
-            </div>
-            <div class="timetable-scroll" id="timetable-scroll">
-              <div class="timetable-grid" id="timetable-grid" role="grid" aria-label="教学周课表"></div>
-            </div>
-          </div>
-
-          <article class="course-detail" id="course-detail" hidden aria-live="polite">
-            <button class="detail-close" id="course-detail-close" type="button" aria-label="关闭课程详情">×</button>
-            <div class="detail-kicker" id="course-detail-kind">COURSE MEETING</div>
-            <h3 id="course-detail-title">课程</h3>
-            <dl class="detail-ledger">
-              <div><dt>时间</dt><dd id="course-detail-time">—</dd></div>
-              <div><dt>地点</dt><dd id="course-detail-room">—</dd></div>
-              <div><dt>教师</dt><dd id="course-detail-teacher">—</dd></div>
-              <div><dt>教学周</dt><dd id="course-detail-weeks">—</dd></div>
-              <div><dt>来源</dt><dd id="course-detail-source">—</dd></div>
-              <div><dt>课程 ID</dt><dd id="course-detail-id">—</dd></div>
-              <div><dt>学期实例</dt><dd id="course-detail-occurrences">—</dd></div>
-            </dl>
-            <p class="detail-note" id="course-detail-note"></p>
-            <div class="detail-actions">
-              <button type="button" class="text-button" id="remove-occurrence" disabled title="单次课程移除将在后续版本开放">Remove this occurrence</button>
-              <button type="button" class="danger-button" id="remove-course">Remove this course for the semester</button>
-            </div>
-          </article>
-
-          <section class="course-removal" id="course-removal" tabindex="-1" hidden aria-labelledby="course-removal-title" aria-live="polite">
-            <div class="removal-heading">
-              <div>
-                <div class="eyebrow">DESTRUCTIVE / COURSE IDENTITY</div>
-                <h3 id="course-removal-title">Remove course for the semester</h3>
-              </div>
-              <button type="button" class="detail-close" id="course-removal-close" aria-label="关闭课程移除面板">×</button>
-            </div>
-            <p class="removal-warning">只按精确 <code>courseId</code> 删除；同名课程、共享教师和普通 Google 事件不会被标题匹配。Google Calendar 删除通常不能由 terics 自动恢复，建议先下载 ICS 备份。</p>
-            <dl class="removal-ledger">
-              <div><dt>课程</dt><dd id="removal-course">—</dd></div>
-              <div><dt>学期</dt><dd id="removal-term">—</dd></div>
-              <div><dt>教师 / 教室</dt><dd id="removal-context">—</dd></div>
-              <div><dt>周次</dt><dd id="removal-weeks">—</dd></div>
-              <div><dt>MEETINGS</dt><dd id="removal-meetings">0</dd></div>
-              <div><dt>OCCURRENCES</dt><dd id="removal-occurrences">0</dd></div>
-              <div><dt>OVERRIDES</dt><dd id="removal-overrides">0</dd></div>
-              <div><dt>COURSE ID</dt><dd id="removal-course-id">—</dd></div>
-            </dl>
-            <fieldset class="removal-scope">
-              <legend>删除范围（默认仅本地文件）</legend>
-              <label><input type="radio" name="removal-scope" value="local" checked /><span><strong>仅当前文件</strong><small>生成新的 .terics.json，不覆盖原始文件</small></span></label>
-              <label><input type="radio" name="removal-scope" value="calendar" /><span><strong>仅 Google Calendar</strong><small>只删除所选日历中精确匹配的托管事件</small></span></label>
-              <label><input type="radio" name="removal-scope" value="both" /><span><strong>文件和 Calendar</strong><small>分别执行并分别报告部分成功</small></span></label>
-            </fieldset>
-            <div class="removal-calendar-target" id="removal-calendar-target">Calendar：未连接或未选择目标日历</div>
-            <label class="confirm-conflict removal-confirm">
-              <input id="removal-confirm" type="checkbox" />
-              <span>我已核对 courseId、学期和删除范围，并理解 Calendar 删除不可自动恢复</span>
-            </label>
-            <div class="removal-actions">
-              <button type="button" class="text-button" id="removal-backup">下载完整 ICS 备份</button>
-              <button type="button" class="danger-button" id="removal-submit" disabled>确认移除课程</button>
-              <button type="button" class="text-button" id="removal-cancel">取消</button>
-            </div>
-            <div class="removal-report" id="removal-report" hidden></div>
-          </section>
-
-          <div class="preview-list-section" id="preview-list-section" hidden>
-            <div class="list-section-heading">
-              <span class="block-label">OCCURRENCE LIST</span>
-              <span>按实际日期展开；导出仍使用完整课表</span>
-            </div>
-            <div class="table-wrap" id="preview-table-wrap" hidden>
-              <table class="event-table">
-                <thead>
-                  <tr>
-                    <th>日期</th>
-                    <th>星期</th>
-                    <th>时间</th>
-                    <th>课程</th>
-                    <th>节次</th>
-                    <th>教师</th>
-                    <th>地点</th>
-                    <th>状态</th>
-                  </tr>
-                </thead>
-                <tbody id="event-table-body"></tbody>
-              </table>
-              <div class="table-overflow-note" id="table-overflow-note" hidden></div>
-            </div>
-          </div>
-
-          <div class="conflict-box" id="conflict-box" hidden>
-            <div class="conflict-title">检测到课程时间冲突</div>
-            <ul id="conflict-list"></ul>
-            <label class="confirm-conflict">
-              <input id="conflict-ack" type="checkbox" />
-              <span>我已检查冲突，仍要导出全部事件</span>
-            </label>
-          </div>
-        </section>
-        <section class="panel google-panel" id="google-sync-panel" aria-labelledby="google-sync-title">
-          <div class="panel-heading compact">
-            <div>
-              <div class="eyebrow">OPTIONAL / GOOGLE CALENDAR</div>
-              <h2 id="google-sync-title">增量同步</h2>
-            </div>
-            <div class="heading-note" id="google-config-state">检查 OAuth 配置</div>
-          </div>
-          <div class="google-unavailable" id="google-unavailable">
-            <strong>直接同步未启用</strong>
-            <p>GitHub Pages 构建未配置 <code>VITE_GOOGLE_CLIENT_ID</code>。离线 ICS 导出仍完整可用；静态 SPA 使用 Google Identity Services Token Model，不会通过不安全代理或 Client Secret 绕过 OAuth。</p>
-          </div>
-          <div id="google-configured" hidden>
-            <div class="google-toolbar">
-              <button type="button" class="text-button" id="google-connect">连接 Google 测试账户</button>
-              <button type="button" class="text-button" id="google-create-calendar" disabled>创建 terics 日历</button>
-              <select id="google-calendar-select" aria-label="Google 目标日历"><option value="">先连接账户</option></select>
-              <input id="google-calendar-id" type="text" spellcheck="false" autocomplete="off" aria-label="自定义 calendarId" placeholder="或输入 calendarId（如 primary）" />
-              <button type="button" class="text-button" id="google-plan-sync" disabled>预览增量同步</button>
-            </div>
-            <div class="google-target-summary" id="google-target-summary">目标日历：未选择</div>
-            <p class="google-note">同步前必须确认目标日历。仅处理带 <code>tericsManaged=true</code> 或旧版 <code>terics_source=terics</code> 私有属性的事件；不会修改其他应用事件，也不会覆盖检测到手动修改的 terics 字段。</p>
-            <div class="google-plan" id="google-plan" hidden>
-              <div class="preview-summary google-metrics">
-                <div><span>CREATE</span><strong id="google-create-count">0</strong></div>
-                <div><span>UPDATE</span><strong id="google-update-count">0</strong></div>
-                <div><span>SKIP</span><strong id="google-skip-count">0</strong></div>
-                <div><span>CONFLICTS</span><strong id="google-conflict-count">0</strong></div>
-                <div><span>DELETE CANDIDATES</span><strong id="google-delete-count">0</strong></div>
-              </div>
-              <div class="issue-box google-warnings" id="google-warning-box" hidden><ul id="google-warning-list"></ul></div>
-              <label class="confirm-conflict" id="google-delete-confirm-row" hidden>
-                <input id="google-delete-confirm" type="checkbox" />
-                <span>我确认删除候选是已取消课程，且数据完整性检查已通过</span>
-              </label>
-              <div class="google-actions">
-                <button type="button" class="text-button" id="google-apply-sync">执行已预览同步</button>
-                <span id="google-sync-status">尚未执行</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-      </main>
-
-      <aside class="export-panel" aria-labelledby="export-title">
-        <div class="export-sticky">
-          <div class="eyebrow light">04 / EXPORT</div>
-          <h2 id="export-title">生成<br />标准 ICS</h2>
-          <p class="export-intro">按每周实际日期展开，稳定 UID，RFC 5545 折行，内嵌 Asia/Shanghai 时区。</p>
-
-          <div class="export-metrics">
-            <div><span>EVENTS</span><strong id="export-event-count">0</strong></div>
-            <div><span>FIRST</span><strong id="export-first-date">—</strong></div>
-            <div><span>LAST</span><strong id="export-last-date">—</strong></div>
-          </div>
-
-          <button type="button" class="export-button" id="export-button" disabled>
-            <span>下载 .ics 文件</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+        <div class="selection-bar" id="selection-bar" hidden role="region" aria-label="选中事件操作">
+          <span class="selection-count" id="selection-count">0 个事件</span>
+          <button type="button" class="quiet-button" id="selection-edit">编辑</button>
+          <button type="button" class="quiet-button" id="selection-group">分组</button>
+          <button type="button" class="quiet-button" id="selection-export">导出选中</button>
+          <button type="button" class="danger-text-button" id="selection-delete">删除</button>
+          <button type="button" class="icon-button" id="selection-clear" aria-label="取消选择">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
-          <div class="export-state" id="export-state">等待有效课表</div>
-
-          <div class="import-guide">
-            <div class="guide-heading">GOOGLE CALENDAR 导入</div>
-            <ol>
-              <li><span>01</span>打开 Google Calendar 设置</li>
-              <li><span>02</span>选择“导入和导出”</li>
-              <li><span>03</span>上传本页生成的 .ics</li>
-              <li><span>04</span>选择目标日历并导入</li>
-            </ol>
-            <p>Google 同步为可选项。未配置 OAuth Client ID 时仅导出 ICS；配置后也只处理 terics 管理的独立日历事件。</p>
-          </div>
-
-          <div class="release-note">
-            <span>VERIFICATION NOTE</span>
-            <p>格式与 RFC 5545 已自动化验证；Google Calendar 网页端实际导入需人工账号环境，当前版本未声称已实测。</p>
-          </div>
-
-          <footer class="export-footer">
-            <span>TERICS 0.6.0-rc.2</span>
-            <span>MIT LICENSE</span>
-            <a href="https://github.com/styayur/terics" target="_blank" rel="noreferrer">SOURCE ↗</a>
-          </footer>
         </div>
-      </aside>
+      </section>
+    </main>
+
+    <aside class="inspector" id="inspector" hidden aria-label="事件详情"></aside>
+
+    <div class="context-menu" id="context-menu" role="menu" hidden></div>
+    <div class="drop-overlay" id="drop-overlay" hidden>
+      <div class="drop-overlay-card">
+        <strong>松开以导入课表</strong>
+        <span>可同时导入多个文件；会先显示合并预览</span>
+      </div>
     </div>
 
+    <input
+      id="file-input"
+      type="file"
+      accept=".ics,.csv,.html,.htm,.txt,.json,.xls,.xlsx,text/calendar,text/csv,text/html,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      multiple
+      hidden
+    />
+
+    <dialog id="dialog-root"></dialog>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

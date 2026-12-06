@@ -19,7 +19,7 @@ There are no `host_permissions`, no `<all_urls>`, no cookie permission and no re
 
 ## Install from Release
 
-1. Download `terics-extension-v0.6.0-rc.2.zip`.
+1. Download `terics-extension-v0.7.0-rc.1.zip`.
 2. Extract it.
 3. Open `edge://extensions` or `chrome://extensions`.
 4. Enable Developer mode.

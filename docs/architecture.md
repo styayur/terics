@@ -12,6 +12,8 @@ All three consume the same normalized schema and event rules. SIS extraction cod
 
 ```text
 src/
+  calendar/             v0.7 calendar document: parse, project, edit, merge, serialize, storage
+  ui/                   v0.7 workbench: week grid, grouped list, inspector, dialogs, import flow
   core/                 Legacy file parser and v1 event engine
   connectors/
     sdk/                Connector contracts, HTTP, normalization
@@ -24,7 +26,7 @@ src/
   extension/            Message contract and opaque extension-to-Web handoff
   v2/                   Schema 2.0 model, event engine, exchange, ICS, removal, UID migration
   google/               Google OAuth, Calendar REST, sync planner
-  main.ts               Web application
+  main.ts               CSS and UI entry
 python/terics/
   parsers/              v0.1 file adapters
   connectors/           Playwright worker + shared runtime manifest
@@ -147,3 +149,51 @@ Only `https://styayur.github.io/terics/*` is externally connectable. The URL nev
 ### XLSX security layer
 
 The ZIP central directory is validated before workbook parsing. TypeScript and Python apply equivalent entry, size, ratio, path, encryption, sheet/row/column and XML-depth quotas.
+
+## v0.7 calendar document
+
+The Web application is now a document editor built on a raw-preserving ICS tree.
+
+```text
+CalendarDocument (terics.calendar.document/1)
+  settings
+  sources[]  originalText · IcsComponent tree · hash/originHash · backup · stats
+  groups[]   X-TERICS-GROUP / X-TERICS-GROUP-DEF
+        │
+        ├─ project.ts    recurrence expansion + exceptions + conflicts → Occurrence[]
+        ├─ week.ts       teaching-week grid, lanes, all-day strip
+        ├─ list.ts       source/group/series list
+        ├─ edit.ts       planEdit/applyEdit, planDeletion/applyDeletion
+        ├─ merge.ts      duplicate / UID-conflict planning and apply
+        ├─ serialize.ts  lossless export (raw lines, VTIMEZONE, selected/all)
+        └─ storage.ts    IndexedDB persistence and workspace JSON validation
+```
+
+### Invariants
+
+- Schema 2.0 remains the exchange format; third-party ICS is never forced into it.
+- Unedited properties are written back from `IcsProperty.raw`; edited fields rewrite only that line and bump `SEQUENCE`.
+- Unknown components (`VTODO`, `VJOURNAL`, `VFREEBUSY`, `X-*`) and `VALARM` are preserved.
+- Duplicate source files are detected by SHA-256 of the original input bytes; generated timestamps cannot defeat idempotency.
+- Duplicate UIDs with different start times require an explicit skip/replace/rename decision.
+- Same-name courses are never auto-merged or bulk-deleted.
+- Teacher/note edits are blocked unless `DESCRIPTION` is terics-structured; descriptions are never guessed or overwritten.
+- Batch edits resolve every target before writing; any failure cancels the whole batch.
+- History is clone-on-commit, so undo/redo restores a complete document.
+- Time zones are displayed, not rewritten; conflicting VTIMEZONE definitions are kept once with a warning.
+
+### Limits
+
+`ICS_MAX_BYTES` 10 MiB · `DOC_MAX_BYTES` 24 MiB · `DOC_MAX_SOURCES` 8 · `DOC_MAX_COMPONENTS` 20,000 · `DOC_MAX_OCCURRENCES` 12,000 · `SERIES_MAX_OCCURRENCES` 500 · `ICS_MAX_DEPTH` 8 · `ICS_MAX_UNFOLDED_LINE` 64 KiB.
+
+### UI shell
+
+- App bar: brand/version, save state, undo/redo, import, grouped menu.
+- Empty view: one import action and a drop card.
+- Workbench: document heading, week/list tabs, week navigation, filter, week ruler, grid or list, selection bar.
+- Inspector: right panel on desktop, bottom sheet at 390px; native `<dialog>` for previews, settings, conflicts and destructive confirmations.
+- No permanent process sidebar; URL resolver, Google sync and settings are demand-driven menus.
+
+### Persistence
+
+The workspace is stored under IndexedDB database `terics-workbench`, object store `workspace`, key `current`. Load validation rejects incompatible schema, malformed sources, invalid settings and oversized documents without overwriting the existing database. `.terics.json` workspace files use the same validation path.

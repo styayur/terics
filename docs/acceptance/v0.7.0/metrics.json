@@ -1,0 +1,14 @@
+{
+  "emptyVisibleMs": 584,
+  "samplePreviewMs": 88,
+  "sampleApplyMs": 49,
+  "largePreviewMs": 3909,
+  "largePreviewText": "导入预览 导入不会强制把第三方 ICS 改成 Schema 2.0；原始事件行会保留。 ✕ 待导入文件 large-240-courses.csv 事件总数 3840 预计新增 3840 重复文件 无 取消 导入 3840 个新事件",
+  "largeApplyMs": 330,
+  "largeDocMeta": "2 个来源 · 3902 个发生事件 · 246 个课程组 · 学期开始 2026-08-31",
+  "largeHeap": {
+    "usedJSHeapSize": 167000000,
+    "totalJSHeapSize": 239000000
+  },
+  "consoleErrors": []
+}

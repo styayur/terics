@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.7.0-rc.1 — 2026-12-06
+
+Syllabus（课序）release candidate. The Web app is repositioned as a timetable-first, local-first ICS editing workbench. Stable remains blocked by the same external Google/WHUT account gates.
+
+### Added
+
+- Calendar document model (`terics.calendar.document/1`) with raw-preserving ICS line tree, original files, SHA-256 hashes, warnings, stats and source backups.
+- Multi-file import with merge preview: duplicate-file skip, duplicate-event skip, and explicit skip/replace/rename for UID conflicts.
+- Object-centric workbench: single/multi-select, context menu, batch edit, pre-save impact, atomic apply and document-level undo/redo.
+- Teaching-week ruler, 12-period seven-day grid with overlap lanes and all-day strip, grouped list, conflict banner and weekly overview.
+- Course groups with explicit user actions; external ICS is never auto-grouped by title.
+- IndexedDB workspace persistence plus open/save `.terics.json` workspace files.
+- Structured teacher/note editing only for terics-formatted `DESCRIPTION`; third-party descriptions are never guessed or overwritten.
+- Source ledger with original-file download, hashes, warnings and removal.
+- Dedicated acceptance report, screenshots, metrics and ICS editing/compatibility documentation.
+
+### Changed
+
+- The Web home is a single import action; URL resolver, Google sync and settings moved to demand-driven menus.
+- The permanent process sidebar, large export rail and black/orange v0.6 visual system were removed in favor of the light low-saturation workbench.
+- Export now preserves unedited properties verbatim, all source VTIMEZONEs, VALARM, SEQUENCE, `X-*`, VTODO/VJOURNAL and unknown components; selected-only export reports omitted non-event components.
+- Re-importing the same source file is idempotent through original-byte hashing.
+- Version identity advanced to `0.7.0-rc.1` across Web, extension, connector runtime and Python; extension numeric version is `0.7.0.1`.
+
+### Verification
+
+- TypeScript check and production build pass.
+- Vitest and Playwright suites cover import/merge, editing, undo/redo, deletion, recurrence/exceptions, round-trip preservation, timezone/all-day, duplicate and UID-conflict handling, HTML/ICS injection, oversized input, Google-unconfigured state and mobile/touch behavior.
+- Large-import benchmark: 240 courses × 16 weeks, 3,840 preview events, 3,902 document occurrences, no console errors.
+- Python, extension package and cross-language consistency checks are included in the release gate.
+
+### Known limitations
+
+- Complex recurrence editing (single occurrence, by-week changes, reschedule pruning, semester migration) is deferred to v0.8.0; the UI states that a series edit changes the whole series.
+- Real WHUT login regression, real Google OAuth, complete-semester Calendar writes, repeat sync, live Update/Skip, deletion and Calendar UI verification remain blocked by missing external accounts.
+- `.xls` OLE binaries are unsupported; HTML-in-`.xls` is accepted by content.
+- No signed EXE or extension-store package is provided.
+
 ## v0.6.0-rc.2 — 2026-12-03
 
 - Ship the HTML import and dropped-HTML XSS fixes from PR #25 through the shared allowlisted sanitizer.

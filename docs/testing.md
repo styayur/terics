@@ -2,7 +2,7 @@
 
 ## 原则
 
-terics 不通过删除失败用例、跳过测试或伪造外部验收来通过发布门禁。外部账号不可用时，测试报告明确区分：
+terics 不通过删除失败用例、跳过测试或伪造外部验收来通过发布门禁。外部账号不可用时，报告明确区分：
 
 - 自动化单元/集成测试
 - 本地真实浏览器测试
@@ -10,86 +10,95 @@ terics 不通过删除失败用例、跳过测试或伪造外部验收来通过�
 - 真实 Google OAuth / Calendar 写入
 - Google Calendar 网页端人工核验
 
+所有测试数据均为合成或脱敏 fixture。
+
 ## 自动化命令
 
 ```powershell
 npm ci
-npm run build:connectors
-npm run generate:whut-fixture
 npm run check
 npm test
-npm run build:extension
-npm run package:extension
-npm run verify:extension
-npm run audit:licenses
 npm run build
 npx playwright install chromium
 npm run test:e2e
-npm run test:extension-install:edge
+npm run build:extension
+npm run package:extension
+npm run verify:extension
 npm run test:consistency
+npm run audit:licenses
+npm run audit:python-licenses
 
 .\.venv\Scripts\ruff.exe check python main.pyw
 .\.venv\Scripts\python.exe -m pytest python/tests
 python main.pyw --smoke-test
 ```
 
-## v0.6.0-rc.1 local result — 2026-11-06
+本机 Vitest 为 jsdom 环境，创建开销较大；完整套件使用 `--no-file-parallelism` 更稳定，避免 Windows 上 worker 启动超时。
+
+## v0.7.0-rc.1 本地结果 — 2026-12-06
 
 | Suite | Result |
 |---|---|
-| TypeScript/Vitest | **91 passed** (19 files) |
-| Playwright Web E2E | **15 passed** |
-| Python pytest | **33 passed** |
-| Cross-language | **6 fixtures / 318 events passed** |
-| Windows Edge smoke | **passed** (extension load, opaque handoff, external claim, replay rejection) |
-| Python Tkinter smoke | **passed** (`main.pyw --smoke-test`) |
 | TypeScript check | **passed** |
+| Vitest | **118 passed**（23 files） |
+| Playwright Web E2E | **17 passed**（desktop Chromium；含移动端触摸/视口测试） |
+| Production build | **passed**（Vite 8.4.0） |
+| Python pytest | **33 passed** |
+| Cross-language consistency | **6 fixtures / 318 events passed** |
+| Windows Edge smoke | **passed**（extension 0.7.0-rc.1、opaque handoff、external claim、replay rejected） |
+| Python Tkinter smoke | **passed** |
 | Ruff | **passed** |
-| 1440px / 390px visual audit | **passed**, no document horizontal overflow and no console errors |
+| NPM / Python license audits | **passed**（197 npm packages / 50 Python distributions） |
+| 1440px / 390px visual audit | **passed**，无页面横向溢出，无 console error |
 
-These results do not include real WHUT login, Google OAuth or live Calendar UI acceptance.
+这些结果不包含真实 WHUT 登录、真实 Google OAuth 或 Calendar 网页端人工验收。
 
-## TypeScript / Web 测试范围
+## v0.7 覆盖范围
 
-- CSV / HTML / XLSX 内容嗅探，不依赖扩展名
-- 单双周、不连续周次、多节连堂、冲突
-- 学期边界、跨月日期、Asia/Shanghai
-- RFC 5545 VTIMEZONE、折行、稳定 UID、重复 UID
-- Schema 2.0 JSON 校验与危险认证字段拒绝
-- Resolver：HTTPS/HTTP、IDN、私网、credentials、redirect warning、lookalike 域名
-- Extension handoff：非透明 URL、TTL、SHA-256 完整性、Schema、sender origin/path、nonce、replay、超限、扩展缺失
-- Whole-course removal：同名课程、共享教师、多周、补课/调课、空结果、标题回退拒绝
-- ICS course removal：保留 VTIMEZONE 和其他 UID
-- UID migration：一对一日志、unmatched/ambiguous 防写、确认门禁
-- XLSX：ZIP entry/解压总量/压缩率、ZIP Slip、重复 entry、加密、工作表/行/列、XML depth、DTD/ENTITY
-- Google planner：Create/Update/Skip/Conflict、empty delete block、duplicate detection、manual-edit protection、exact course removal、partial failure
+### 文档与往返
 
-## Browser E2E
+- ICS 原始行树解析、折行/CRLF、非法属性、多个 VCALENDAR、嵌套深度
+- UID 缺失补齐、重复 UID、VTIMEZONE 冲突提示
+- 未编辑属性逐行保留：RRULE、RDATE、EXDATE、RECURRENCE-ID、VALARM、SEQUENCE、DESCRIPTION、`X-*`
+- VTODO/VJOURNAL/VFREEBUSY 与未知组件保留
+- 全天事件、UTC 事件、显示时区不改写 TZID
+- 导出全部 / 导出选中，选中模式省略非事件组件的提示
 
-Playwright 覆盖：
+### 导入与合并
 
-- URL 输入、已知/未知/危险 URL
-- `text/html` 拖拽只提取链接
-- 文件导入回退
-- 教学周标尺、课程详情、冲突确认
-- 旧 URL fragment 兼容
-- opaque extension handoff / replay
-- whole-course removal 与 JSON 下载
-- 移动端 body 不横向溢出
+- CSV / HTML / XLSX 单批预览与混合导入
+- 多个 ICS 一次导入为多个来源
+- 原始字节哈希重复导入跳过
+- 重复事件（UID + 开始时间）跳过
+- UID 冲突跳过/替换/重命名；替换后空来源清理
+- 同名课程隔离，不自动合并
+- 工作区 JSON 保存/重开、来源备份下载路径
+- 扩展 hash fragment 与 opaque handoff
 
-## Edge 扩展 smoke
+### 编辑与历史
 
-`npm run test:extension-install:edge` 在 Windows Microsoft Edge 中加载未打包扩展，验证：
+- 单个字段编辑、地点清空、SEQUENCE 递增
+- 批量编辑与影响确认、原子失败
+- 结构化 DESCRIPTION 教师/备注；非结构化只读并阻止
+- 课程组新建/调整/移出
+- 删除影响、取消/恢复、撤销/重做
+- 键盘选择、删除、Escape、Ctrl+Z/Y/S/O
 
-- MV3 service worker 注册
-- popup 与权限
-- sanitized fixture 渲染
-- Web handoff URL 不含 payload
-- `chrome.storage` pending record
-- `externally_connectable` 外部领取成功
-- 第二次领取返回 `replay`
+### 安全
 
-该 smoke 使用本地 fixture，不等同于真实学校登录验收。
+- HTML 导入清洗：脚本、`onerror`、img/iframe 探针不执行、不请求
+- ICS 摘要注入 `<img onerror>` 保持惰性
+- 超过 10 MiB 的 ICS 在解析前拒绝
+- 移动端无页面横向溢出、底部抽屉尺寸
+- Google 未配置状态与 URL 协议校验
+
+### 已知未覆盖
+
+- 物理 Android/iOS 设备手势与虚拟键盘
+- 屏幕阅读器（NVDA/VoiceOver）人工走查
+- 真实第三方日历（Google/Outlook/Apple）导入后的网页端显示
+- 大规模 ICS 的长时间内存曲线与 GC 行为
+- 真实学校登录回归与 OAuth 写入
 
 ## Python 测试范围
 
@@ -101,26 +110,32 @@ Playwright 覆盖：
 - manual edit conflict
 - exact courseId Calendar removal
 - browser connector bridge、GUI smoke
+- 与 TypeScript 的一致性 fixture
 
 ## 跨语言一致性
 
 `npm run test:consistency` 使用相同 fixture 比较 TypeScript 与 Python 的会议/事件数量、UID、日期、时间、时区和周末/跨月边界。任何不一致都视为失败。
+
+## Edge 扩展 smoke
+
+`npm run test:extension-install:edge` 在 Windows Microsoft Edge 中加载未打包扩展，验证 MV3 service worker、popup、权限、sanitized fixture、handoff URL 不含 payload、`chrome.storage` pending record、外部领取和 replay 拒绝。该 smoke 使用本地 fixture，不等同于真实学校登录验收。
 
 ## 外部验收状态
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
 | WHUT 2026-2027-1 历史验收 | Passed（基线） | 42/42 页面课程块，13/13 节次，242 事件；见 `docs/whut-acceptance.md` |
-| v0.6.0 新 WHUT 真实登录回归 | Blocked | 当前施工环境没有可用的 WHUT 登录会话 |
+| v0.7.0 WHUT 真实登录回归 | Blocked | 当前环境没有可用的 WHUT 登录会话 |
 | Google OAuth 真实授权 | Blocked | 未配置 OAuth Client，未获得测试账户授权 |
 | Google Calendar 完整学期写入 | Blocked | 需要独立测试日历 |
 | Calendar 重复同步 / Update / Skip | Blocked | 需要真实 Calendar 环境 |
 | 整门课程 Calendar 删除 | Blocked | 需要真实测试日历与网页核验 |
 | Google Calendar 网页端核验 | Blocked | 不得以 API 200 或 mock 代替 |
 | ICS 导入 Google Calendar 网页端 | Not verified | 需要用户账号环境 |
+| 物理移动设备 | Not verified | 仅 Chromium 移动视口/触摸模拟 |
 
 ## CI
 
 `.github/workflows/ci.yml` 在 Linux 上运行 TypeScript、Python、跨语言一致性与 Chromium E2E。Windows Edge smoke 需在 Windows 本地/自托管环境运行，不作为 Linux CI 的替代证据。
 
-最终 CI 链接与提交 SHA 记录在 Release Notes 和交付报告中。
+最终 CI 链接、提交 SHA 与 Pages 部署记录在发行说明和交付报告中。

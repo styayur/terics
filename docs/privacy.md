@@ -2,7 +2,16 @@
 
 ## 本地优先
 
-terics 没有课表后端、账号系统、数据库或遥测服务。Web 文件由浏览器 JavaScript 在当前标签页内解析。
+terics 没有课表后端、账号系统、遥测服务或远程文件存储。Web 文件由浏览器 JavaScript 在当前标签页内解析；v0.7 的工作区保存在本机 IndexedDB，不会上传。
+
+## Web 工作区
+
+- 导入文件在内存中解析，原始内容与原始字节备份写入 IndexedDB 数据库 `terics-workbench`（键 `current`）。
+- 备份用于“下载原始文件”和失败恢复；只存在当前浏览器配置文件中。
+- 清除站点数据、使用隐私窗口或更换浏览器会移除本地工作区。
+- 可主动导出 `.terics.json` 工作区文件；该文件包含课表内容和原始文本，应按个人数据处理。
+- HTML 清洗与 ICS 解析不执行脚本、不加载图片/iframe/外部资源，也不发起网络请求。
+- 课程组、编辑和撤销历史都只在本地文档中，不发送到服务器。
 
 ## URL-first Resolver
 
@@ -55,7 +64,7 @@ Schema 校验会拒绝 password、cookie、token、authorization、credential、
 
 | 操作 | 网络目标 |
 |---|---|
-| Web 文件导入 | 无；样例按钮只 fetch 同源静态文件 |
+| Web 文件导入 | 无；样例按钮只 fetch 同源静态文件；工作区写入本机 IndexedDB |
 | URL Resolver | 无网络请求 |
 | Extension 提取 | 用户已打开的学校 origin |
 | Extension → Web | 本地 Chrome extension storage；Web 不请求第三方 |
