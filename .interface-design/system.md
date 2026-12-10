@@ -6,14 +6,16 @@
 - **Job:** bring the timetable in, verify it by teaching week, correct names/rooms/teachers/notes, and export a standards-compliant calendar.
 - **Feel:** a light working desk — paper, muted green, fine rules; local and quiet, not a SaaS dashboard.
 
-v0.7 is **document-first**. The home screen is one import action; the workbench is the teaching-week timetable. URL resolution, Google sync and semester settings exist on demand, not as a permanent process sidebar.
+v0.8 (Cadence) keeps the **document-first** stance. The home screen is one import action; the workbench is the teaching-week timetable. URL resolution, semester migration, period recompute, source restore and semester/period settings exist on demand, not as a permanent process sidebar. There is no calendar-sync surface.
 
-v0.7.0-rc.2 refines density: the empty state is a single centered import zone with one low-contrast format line, and the rest of the product lives behind the circle **i** (three native dialog tabs) and the 更多 menu.
+v0.7.0-rc.2 refined density: the empty state is a single centered import zone with one low-contrast format line, and the rest of the product lives behind the circle **i** (three native dialog tabs) and the 更多 menu.
+
+v0.8.0 adds editing depth without adding chrome: scoped occurrence/series editing lives in the inspector, contextual time/cancel/makeup actions live in the right-click menu, and the period schedule is a compact row editor inside settings. Week rows follow the document's period schedule instead of a fixed twelve-row assumption.
 
 ## Domain
 
 1. Teaching-week ruler and semester cadence.
-2. Twelve period rows with morning / afternoon / evening breathing space.
+2. Period rows driven by the editable schedule, with morning / afternoon / evening breathing space.
 3. Course meeting blocks, multi-period spans and all-day events.
 4. Course groups and meeting series that survive repeated imports.
 5. Conflict, cancellation, reschedule and makeup states.
@@ -91,7 +93,7 @@ App bar: brand · transient save flash · undo/redo · import · info (i) · 更
 - Selected, multi-selected, inspected, batch impact, destructive confirmation.
 - Conflict, cancelled, rescheduled, makeup, all-day.
 - Saved as a transient flash; save failed keeps an explicit state; undo/redo availability.
-- Google unavailable without `VITE_GOOGLE_CLIENT_ID`; no silent fallback.
+- No native third-party calendar sync surface; calendar interoperability is standard ICS export only.
 
 ## Motion and accessibility
 
@@ -112,6 +114,7 @@ App bar: brand · transient save flash · undo/redo · import · info (i) · 更
 
 ## Audit
 
+- **2026-12-10, v0.8.0:** layout unchanged from rc.2; week rows now follow the editable period schedule. Automated Playwright checks cover 320/390 mobile viewports with touch, no horizontal overflow, dialog focus/Escape, accessible names, tab/toolbar semantics, and Cadence dialogs (time, cancel, makeup, migration, restore, period editor). No new screenshot set was captured for this release; automated assertions and `docs/acceptance/v0.8.0/perf.json` are the evidence.
 - **2026-12-06, v0.7.0-rc.2:** desktop 1440×900, tablet 768 and mobile 320/390 captures; no console errors; no document horizontal overflow at any width. Empty state measured at 40 visible characters, 5 visible controls and 1 description block, versus 232 characters, 8 controls and 3 blocks in rc.1 (same viewports, screenshot-backed). Info dialog keyboard path, focus restore and `textContent`-only rendering verified by e2e.
 - **2026-12-06, v0.7.0-rc.1:** desktop 1440×900 and mobile 390×844 captures; no console errors; document horizontal overflow absent; week canvas scrolls only on mobile.
 - **Swap test:** replacing the week ruler with generic tabs loses the teaching-week model; replacing the grid with cards loses multi-period geometry.

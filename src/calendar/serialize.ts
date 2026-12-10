@@ -169,7 +169,7 @@ export function serializeDocument(doc: CalendarDocument, options: ExportOptions)
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//terics//Course Workbench 0.7//ZH-CN",
+    "PRODID:-//terics//Course Workbench 0.8//ZH-CN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeHeader(doc.settings.title || "我的课表")}`,

@@ -15,12 +15,12 @@ public/samples/
 release/
 test-results/
 playwright-report/
+artifacts/
 .DS_Store
 Thumbs.db
 
 .env
 .env.*
-!.env.example
 
 # Raw authenticated acceptance captures (local only)
 docs/jounal/

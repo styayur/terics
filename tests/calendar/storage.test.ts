@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseWorkspaceFile, serializeWorkspaceFile, validateDocument } from "../../src/calendar/storage";
 import { createEmptyDocument, defaultSettings } from "../../src/calendar/document";
 import { CALENDAR_DOCUMENT_SCHEMA, DOC_MAX_SOURCES, type CalendarDocument } from "../../src/calendar/types";
+import { DEFAULT_PERIODS } from "../../src/core/types";
 
 const RC1_FIXTURE = "tests/fixtures/workspace-v0.7.0-rc.1.json";
 
@@ -24,6 +25,7 @@ describe("workspace compatibility", () => {
       teachingWeeks: 20,
       timezone: "Asia/Shanghai",
       alarmMinutes: 10,
+      periods: DEFAULT_PERIODS,
     });
     expect(doc.groups.map((group) => group.title)).toEqual([
       "高等数学A",
@@ -90,6 +92,18 @@ describe("workspace compatibility", () => {
     expect(() => validateDocument({ schema: CALENDAR_DOCUMENT_SCHEMA, savedAt: new Date().toISOString(), doc })).toThrow(
       /数据源数量超过安全上限/,
     );
+  });
+
+  it("rejects corrupt or overlapping period schedules instead of guessing", () => {
+    const record = JSON.parse(rc1Text());
+    record.doc.settings.periods = [
+      { index: 1, start: "08:00", end: "08:45" },
+      { index: 2, start: "08:30", end: "09:15" },
+    ];
+    expect(() => parseWorkspaceFile(JSON.stringify(record))).toThrow(/作息制度无效/);
+    const inverted = JSON.parse(rc1Text());
+    inverted.doc.settings.periods = [{ index: 1, start: "09:00", end: "08:45" }];
+    expect(() => parseWorkspaceFile(JSON.stringify(inverted))).toThrow(/作息制度无效/);
   });
 
   it("rejects malformed JSON without throwing a parser-specific error", () => {

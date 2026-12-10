@@ -31,8 +31,6 @@ jobs:
       - run: npm run verify:extension
       - run: npm run audit:licenses
       - run: npm run build
-        env:
-          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run security:audit

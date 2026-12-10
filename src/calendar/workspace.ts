@@ -3,6 +3,17 @@ import { applyDeletion, applyEdit } from "./edit";
 import { assignOccurrencesToGroup, createGroup, deleteGroup, renameGroup } from "./groups";
 import { applyMerge, planMerge, type ApplyMergeResult, type IncomingBundle } from "./merge";
 import { projectDocument } from "./project";
+import {
+  applyCancel,
+  applyMakeup,
+  applySemesterMigration,
+  applyTimeEdit,
+  restoreSourceOriginal,
+  type CancelPlan,
+  type MakeupPlan,
+  type SemesterMigrationPlan,
+  type TimeEditPlan,
+} from "./time";
 import type {
   CalendarDocument,
   DeletionPlan,
@@ -94,7 +105,27 @@ export class CalendarWorkspace {
   }
 
   remove(plan: DeletionPlan): number {
-    return this.run("删除事件", (draft) => applyDeletion(draft, plan));
+    return this.run(plan.scope === "series" ? "删除系列" : "删除事件", (draft) => applyDeletion(draft, plan));
+  }
+
+  timeEdit(plan: TimeEditPlan, label = "调整事件时间"): number {
+    return this.run(label, (draft) => applyTimeEdit(draft, plan));
+  }
+
+  cancel(plan: CancelPlan): number {
+    return this.run("取消单次课程", (draft) => applyCancel(draft, plan));
+  }
+
+  makeup(plan: MakeupPlan): string {
+    return this.run("安排补课", (draft) => applyMakeup(draft, plan));
+  }
+
+  migrateSemester(plan: SemesterMigrationPlan): number {
+    return this.run("学期迁移", (draft) => applySemesterMigration(draft, plan));
+  }
+
+  restoreSource(sourceId: string): number {
+    return this.run("恢复原始数据", (draft) => restoreSourceOriginal(draft, sourceId));
   }
 
   addGroup(title: string): string {

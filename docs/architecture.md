@@ -12,8 +12,8 @@ All three consume the same normalized schema and event rules. SIS extraction cod
 
 ```text
 src/
-  calendar/             v0.7 calendar document: parse, project, edit, merge, serialize, storage
-  ui/                   v0.7 workbench: week grid, grouped list, inspector, dialogs, import flow
+  calendar/             calendar document: parse, project, time editing, merge, serialize, storage
+  ui/                   workbench: week grid, grouped list, inspector, dialogs, import flow
   core/                 Legacy file parser and v1 event engine
   connectors/
     sdk/                Connector contracts, HTTP, normalization
@@ -25,12 +25,10 @@ src/
     resolver/           URL validator, school registry, connector registry, drop parser
   extension/            Message contract and opaque extension-to-Web handoff
   v2/                   Schema 2.0 model, event engine, exchange, ICS, removal, UID migration
-  google/               Google OAuth, Calendar REST, sync planner
   main.ts               CSS and UI entry
 python/terics/
   parsers/              v0.1 file adapters
   connectors/           Playwright worker + shared runtime manifest
-  google/               Desktop OAuth, keyring, Calendar API client
   timetable_v2.py       Python v2 event parity
   gui.py                Tkinter UI
 extension/              MV3 manifest/popup/content/service worker source
@@ -45,7 +43,7 @@ fixtures/               Shared test data
 - Adapter descriptors declare status, capabilities, methods and limitations.
 - Detection returns confidence/evidence.
 - Extraction returns normalized courses/meetings and source metadata.
-- Validation runs again before preview/export/sync.
+- Validation runs again before preview/export.
 - `activeTab` and manual browser login replace broad host permissions.
 
 ## Normalized model 2.0
@@ -66,23 +64,13 @@ SHA-256(termId | courseId | meetingId | date | startPeriod | endPeriod)
 
 Display title, teacher and room are not UID inputs. Internal duplicate events are removed by UID.
 
-## Google Calendar safety
+## Native calendar sync (retired)
 
-- Scopes: `calendar.events` + `calendar.app.created` + `calendar.calendarlist.readonly`.
-- Managed events are identified by private extended properties.
-- Other applications’ events are never bulk-cleared.
-- Empty or incomplete data blocks deletion.
-- Two-step UI: preview, then execute; deletion candidates require an additional explicit confirmation.
-- Sync preview supports Create / Update / Skip / Conflict / Delete.
-- camelCase private properties are written alongside legacy snake_case compatibility fields.
-- `tericsRenderedHash` detects manual edits in managed event fields and blocks automatic PATCH.
-- Empty data cannot generate a delete plan.
-- No background sync.
+Google Calendar native sync, OAuth, Calendar REST clients, sync planners and their runtime dependencies were removed in v0.8.0. The applications make no calendar-provider network requests and ship no OAuth configuration. Standard ICS export remains the interoperability boundary; users import it into the calendar application of their choice. Removal did not change UID, `SEQUENCE`, timezone, recurrence or Schema 2.0 semantics.
 
 ## Offline guarantee
 
-ICS generation never requires Google OAuth. Web/Python file parsing and `.terics.json` import remain fully local and available when Google integration is disabled or unconfigured.
-
+All file parsing, editing and ICS generation are local. Web/Python imports and `.terics.json` exchange never require an account or third-party service.
 
 ## v0.5.0-rc.2 closeout additions
 
@@ -161,6 +149,7 @@ CalendarDocument (terics.calendar.document/1)
   groups[]   X-TERICS-GROUP / X-TERICS-GROUP-DEF
         │
         ├─ project.ts    recurrence expansion (WKST-aware) + exceptions + conflicts → Occurrence[] + warnings
+        ├─ time.ts       scope-aware time edit, cancel, makeup, semester migration, period recompute, source restore
         ├─ week.ts       teaching-week grid, lanes, all-day strip
         ├─ list.ts       source/group/series list
         ├─ edit.ts       planEdit/applyEdit, planDeletion/applyDeletion
@@ -197,7 +186,21 @@ CalendarDocument (terics.calendar.document/1)
 - Info dialog: circle **i** → native dialog with 当前工作区 / 使用 / 关于 tabs; ARIA tab keyboard model; `textContent`-only rendering.
 - Workbench: document heading, week/list tabs, week navigation, filter, conflict/warning banners, week ruler, grid or list, selection bar.
 - Inspector: right panel on desktop, bottom sheet at 390px; native `<dialog>` for previews, settings, conflicts and destructive confirmations.
-- No permanent process sidebar; URL resolver, Google sync, sample timetable and settings are demand-driven menus.
+- No permanent process sidebar; URL resolver, semester migration, period recompute, restore, sample timetable and settings are demand-driven menus.
+
+## v0.8 Cadence editing
+
+- `calendar/time.ts` plans and applies every time operation against the raw ICS tree:
+  - instance edits materialize a `RECURRENCE-ID` exception while leaving the master intact;
+  - series edits shift `DTSTART`, `RRULE`, `RDATE`, `EXDATE` and existing exceptions together;
+  - generated-instance deletion writes `EXDATE`; deleting an explicit exception removes it and its exclusion;
+  - cancellation writes `STATUS:CANCELLED`; makeup events receive a fresh deterministic UID;
+  - semester migration shifts every VEVENT by the delta between semester starts and preserves relative week offsets;
+  - restore rebuilds one source from its original import text.
+- `DocumentSettings.periods` stores an editable period schedule (1–30 periods, validated non-overlap). It drives week-grid rows and `按作息重算` for structured events; it never rewrites event timezones.
+- Structural edits are clone-on-commit and remain undoable; blocked or unsupported recurrence shapes are reported instead of silently rewritten.
+- The Web inspector exposes `仅此次发生 / 整个重复系列`; the context menu exposes time adjustment, cancel, makeup, instance/series deletion.
+- Extension popup: automatic current-term detection, primary ICS download, opaque Web handoff; adapter/term details are advanced options.
 
 ### Persistence
 

@@ -1403,8 +1403,7 @@ dialog#dialog-root:not([open]) {
   gap: 10px;
 }
 
-.settings-body,
-.google-body {
+.settings-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1475,54 +1474,6 @@ dialog#dialog-root:not([open]) {
 .check-row input {
   margin-top: 2px;
   accent-color: var(--accent);
-}
-
-.sync-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.sync-status {
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-.sync-plan {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  background: #f6f8f4;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-sm);
-}
-
-.sync-metrics {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.sync-metric {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px;
-  background: var(--paper);
-  border: 1px solid var(--line-soft);
-  border-radius: 4px;
-}
-
-.sync-metric span {
-  color: var(--muted);
-  font-size: 10.5px;
-}
-
-.sync-metric strong {
-  font-family: var(--mono);
-  font-size: 16px;
 }
 
 .sync-warning-box,
@@ -1696,10 +1647,6 @@ dialog#dialog-root:not([open]) {
     border-top: 1px solid var(--line);
     border-radius: 12px 12px 0 0;
     box-shadow: 0 -14px 32px rgba(36, 54, 50, 0.14);
-  }
-
-  .sync-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   dialog#dialog-root {

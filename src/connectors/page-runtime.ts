@@ -1,3 +1,4 @@
+import { APP_VERSION } from "../core/types";
 import { connectorManifests, detectCurrentPage, extractCurrentPage, listSchoolProfiles } from "./registry";
 import type { SemesterSelection } from "../v2/types";
 
@@ -14,7 +15,7 @@ declare global {
 }
 
 window.__tericsConnectorRuntime = {
-  version: "0.7.0-rc.2",
+  version: APP_VERSION,
   manifests: connectorManifests,
   schools: listSchoolProfiles,
   detect: async () => {

@@ -4,6 +4,7 @@ import { CalendarWorkspace } from "../calendar/workspace";
 import { documentEventCount } from "../calendar/document";
 import { planEdit, planDeletion } from "../calendar/edit";
 import { planMerge, type IncomingBundle } from "../calendar/merge";
+import { planCancel, planMakeup, planSemesterMigration, planTimeEdit, type TimeEditPlan } from "../calendar/time";
 import { eventKeysForOccurrences } from "../calendar/project";
 import { analyzeTimezoneConflicts, serializeDocument, serializeSourceCalendar, suggestedDocumentFileName } from "../calendar/serialize";
 import { loadWorkspace, saveWorkspace, serializeWorkspaceFile } from "../calendar/storage";
@@ -24,7 +25,6 @@ import { renderList, type ListHandlers } from "./list";
 import { renderInspector } from "./inspector";
 import { openSettingsDialog } from "./settings";
 import { openInfoDialog } from "./info";
-import { openGoogleSyncDialog } from "./google-sync";
 import { confirmDialog, promptDialog, showDialog, showToast } from "./dialogs";
 import { downloadText, el, formatDate, qs } from "./dom";
 import { claimHandoffFromLocation } from "../extension/web-claim";
@@ -230,7 +230,17 @@ function renderMenu(): void {
   menuButton.setAttribute("aria-expanded", String(menuOpen));
   exportSelectedMenu.disabled = selected.size === 0;
   const hasDoc = workspace.document.sources.length > 0;
-  for (const id of ["menu-save-workspace", "menu-import", "menu-export-all", "menu-export-selected", "menu-settings", "menu-google", "menu-week-info"]) {
+  for (const id of [
+    "menu-save-workspace",
+    "menu-import",
+    "menu-export-all",
+    "menu-export-selected",
+    "menu-settings",
+    "menu-migrate",
+    "menu-recompute",
+    "menu-restore",
+    "menu-week-info",
+  ]) {
     const item = document.getElementById(id);
     if (item) item.hidden = !hasDoc;
   }
@@ -320,7 +330,7 @@ const listHandlers: ListHandlers = {
 
 const inspectorHandlers = {
   onSave: saveEdit,
-  onDelete: requestDelete,
+  onDelete: () => requestDelete("instance"),
   onAssignGroup: (groupId: string | undefined) => assignGroup(groupId),
   onCreateGroup: () => createGroupForSelection(),
   onClose: () => {
@@ -329,14 +339,14 @@ const inspectorHandlers = {
   },
 };
 
-function saveEdit(fields: EditFieldSet): void {
+function saveEdit(fields: EditFieldSet, scope: "series" | "instance" = "series"): void {
   if (Object.keys(fields).length === 0) {
     showToast("没有需要保存的修改");
     return;
   }
   let plan: EditPlan;
   try {
-    plan = planEdit(workspace.document, currentProjection(), selected, fields);
+    plan = planEdit(workspace.document, currentProjection(), selected, fields, { scope });
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), "error");
     return;
@@ -356,13 +366,21 @@ function saveEdit(fields: EditFieldSet): void {
   if (plan.eventCount > 1 || plan.warnings.length > 0) {
     const details = el("div", { class: "confirm-body" });
     details.append(
-      el("p", { text: `将修改 ${plan.eventCount} 个 VEVENT，其中 ${plan.seriesCount} 个是重复系列的主事件或例外。` }),
+      el("p", {
+        text:
+          plan.scope === "instance"
+            ? `将只修改选中的 ${plan.eventCount} 个实例，并保留系列中的其他发生。`
+            : `将修改 ${plan.eventCount} 个 VEVENT，其中 ${plan.seriesCount} 个是重复系列的主事件或例外。`,
+      }),
       el("ul", { class: "sync-warnings" }, plan.warnings.map((warning) => el("li", { text: warning }))),
-      el("p", { class: "field-hint", text: "重复系列的整体修改会影响该系列在学期内的所有发生实例。" }),
+      el("p", {
+        class: "field-hint",
+        text: plan.scope === "instance" ? "单次修改会创建 RECURRENCE-ID 例外事件。" : "重复系列的整体修改会影响该系列在学期内的所有发生实例。",
+      }),
     );
     void confirmDialog({
       title: "确认编辑范围",
-      message: "批量或系列编辑会写入 VEVENT 主事件。",
+      message: plan.scope === "instance" ? "仅修改选中的单次发生实例。" : "批量或系列编辑会写入 VEVENT 主事件。",
       details,
       confirmLabel: "应用修改",
     }).then((ok) => {
@@ -373,23 +391,30 @@ function saveEdit(fields: EditFieldSet): void {
   apply();
 }
 
-function requestDelete(): void {
+function requestDelete(scope: "instance" | "series" = "instance"): void {
   if (selected.size === 0) return;
-  const plan = planDeletion(workspace.document, currentProjection(), selected);
+  const plan = planDeletion(workspace.document, currentProjection(), selected, { scope });
   if (plan.eventCount === 0) {
     showToast("选中事件已不存在", "error");
     return;
   }
   const details = el("div", { class: "confirm-body" });
   const list = el("ul", { class: "sync-warnings" });
-  list.append(el("li", { text: `将从工作区移除 ${plan.eventCount} 个 VEVENT（覆盖 ${plan.occurrenceKeys.length} 个发生事件）` }));
+  if (plan.scope === "series") {
+    list.append(el("li", { text: `将删除 ${plan.eventCount} 个重复系列的全部 VEVENT（含例外），覆盖 ${plan.occurrenceKeys.length} 个发生事件` }));
+  } else {
+    list.append(el("li", { text: `将执行 ${plan.eventCount} 条删除或排除操作（覆盖 ${plan.occurrenceKeys.length} 个发生事件）` }));
+    if (plan.excludedCount > 0) {
+      list.append(el("li", { text: `其中 ${plan.excludedCount} 个重复实例会写入 EXDATE，系列其余发生保留` }));
+    }
+  }
   if (plan.dateRange) list.append(el("li", { text: `日期范围：${plan.dateRange.from} 至 ${plan.dateRange.to}` }));
   if (plan.groupTitles.length > 0) list.append(el("li", { text: `涉及课程组：${plan.groupTitles.join("、")}` }));
   list.append(el("li", { text: "原始文件备份仍保留在数据源中；删除可通过撤销恢复。" }));
   details.append(el("p", { text: "删除会直接修改本地 ICS 文档中的 VEVENT，不会改动你的原始备份文件。" }), list);
   void confirmDialog({
-    title: "删除选中事件",
-    message: `确定删除 ${plan.eventCount} 个事件吗？`,
+    title: plan.scope === "series" ? "删除整个重复系列" : "删除选中事件",
+    message: plan.scope === "series" ? `确定删除 ${plan.eventCount} 个重复系列吗？` : `确定删除 ${plan.occurrenceKeys.length} 个发生事件吗？`,
     details,
     confirmLabel: "删除",
     danger: true,
@@ -475,6 +500,338 @@ function openGroupDialog(): void {
   handle = showDialog({ title: "调整课程组", body, footer });
 }
 
+function applyTimePlan(plan: TimeEditPlan, label?: string): void {
+  const run = (): void => {
+    try {
+      const changed = workspace.timeEdit(plan, label);
+      showToast(`已调整 ${changed} 个事件（可撤销）`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), "error");
+    }
+  };
+  if (plan.entries.length === 1 && plan.scope !== "series" && plan.warnings.length === 0) {
+    run();
+    return;
+  }
+  const details = el("div", { class: "confirm-body" });
+  details.append(
+    el("p", {
+      text: `将更新 ${plan.entries.length} 个事件${plan.scope === "series" ? "（整个重复系列，含例外）" : "（单次发生或独立事件）"}。`,
+    }),
+  );
+  if (plan.warnings.length > 0) {
+    details.append(el("ul", { class: "sync-warnings" }, plan.warnings.map((warning) => el("li", { text: warning }))));
+  }
+  details.append(el("p", { class: "field-hint", text: plan.scope === "series" ? "系列修改会平移重复规则和已有例外。" : "单次修改会创建 RECURRENCE-ID 例外事件。" }));
+  void confirmDialog({
+    title: "确认时间调整",
+    message: "时间调整会写入本地 ICS 文档，可通过撤销恢复。",
+    details,
+    confirmLabel: "应用调整",
+  }).then((ok) => {
+    if (ok) run();
+  });
+}
+
+function openTimeDialog(options: { recompute?: boolean } = {}): void {
+  if (selected.size === 0) {
+    showToast("请先选择要调整的事件", "error");
+    return;
+  }
+  const doc = workspace.document;
+  const projection = currentProjection();
+  const picked = occurrencesFor(selected);
+  const hasRecurring = picked.some((occurrence) => occurrence.recurring);
+  const body = el("div", { class: "settings-body" });
+  body.append(
+    el("p", {
+      class: "dialog-desc",
+      text: options.recompute
+        ? "按当前作息制度把结构化事件重算为节次时间；节次取自事件的 DESCRIPTION 或名称中的节次信息。"
+        : "可以修改日期、起止时间或按天平移。单次修改只影响一个发生；整个系列平移会同时移动重复规则与已有例外。",
+    }),
+  );
+  const dateInput = el("input", { class: "text-input", attrs: { type: "date", id: "time-date" } });
+  const shiftInput = el("input", {
+    class: "text-input",
+    attrs: { type: "number", step: 1, value: "0", id: "time-shift", "aria-label": "平移天数" },
+  });
+  const startInput = el("input", { class: "text-input", attrs: { type: "time", id: "time-start" } });
+  const endInput = el("input", { class: "text-input", attrs: { type: "time", id: "time-end" } });
+  const recompute = el("input", { attrs: { type: "checkbox", id: "time-recompute" } });
+  recompute.checked = options.recompute ?? false;
+  const syncRecompute = (): void => {
+    startInput.disabled = recompute.checked;
+    endInput.disabled = recompute.checked;
+  };
+  recompute.addEventListener("change", syncRecompute);
+  syncRecompute();
+  let scopeSelect: HTMLSelectElement | undefined;
+  if (hasRecurring) {
+    scopeSelect = el("select", { class: "select-input", attrs: { id: "time-scope", "aria-label": "调整范围" } });
+    scopeSelect.append(
+      el("option", { attrs: { value: "instances" }, text: "仅调整选中实例" }),
+      el("option", { attrs: { value: "series" }, text: "整个重复系列" }),
+    );
+  }
+  body.append(
+    el("label", { class: "field" }, [el("span", { class: "field-label", text: "新日期（留空则不平移）" }), dateInput]),
+    el("label", { class: "field" }, [
+      el("span", { class: "field-label", text: "平移天数（正数向后、负数向前）" }),
+      shiftInput,
+    ]),
+    el("div", { class: "field-row" }, [
+      el("label", { class: "field" }, [el("span", { class: "field-label", text: "开始时间（留空不修改）" }), startInput]),
+      el("label", { class: "field" }, [el("span", { class: "field-label", text: "结束时间（留空自动保持时长）" }), endInput]),
+    ]),
+    el("label", { class: "check-field" }, [
+      recompute,
+      el("span", { text: "按当前作息制度重算开始与结束时间" }),
+    ]),
+  );
+  if (scopeSelect) {
+    body.append(el("label", { class: "field" }, [el("span", { class: "field-label", text: "调整范围" }), scopeSelect]));
+  }
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("取消", "secondary-button", () => handle.close()),
+    actionButton(options.recompute ? "按作息重算" : "应用时间调整", "primary-button", () => {
+      if (!recompute.checked) {
+        for (const [input, label] of [
+          [startInput, "开始时间"],
+          [endInput, "结束时间"],
+        ] as const) {
+          if (input.value && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.value)) {
+            showToast(`${label}格式无效`, "error");
+            return;
+          }
+        }
+      }
+      const shiftDays = Number(shiftInput.value || "0");
+      if (!Number.isInteger(shiftDays)) {
+        showToast("平移天数必须是整数", "error");
+        return;
+      }
+      let plan: TimeEditPlan;
+      try {
+        plan = planTimeEdit(doc, projection, selected, {
+          date: dateInput.value || undefined,
+          shiftDays,
+          startTime: recompute.checked ? undefined : startInput.value || undefined,
+          endTime: recompute.checked ? undefined : endInput.value || undefined,
+          recomputePeriods: recompute.checked,
+          scope: scopeSelect?.value === "series" ? "series" : "instances",
+        });
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+        return;
+      }
+      if (plan.blocked.length > 0) {
+        showToast(plan.blocked[0]!, "error");
+        return;
+      }
+      if (plan.entries.length === 0) {
+        showWarnings("没有可调整的事件", plan.warnings.length > 0 ? plan.warnings : ["选中的事件没有可调整的时间。"]);
+        return;
+      }
+      handle.close();
+      applyTimePlan(plan, options.recompute ? "按作息重算课程时间" : undefined);
+    }),
+  ]);
+  handle = showDialog({
+    title: options.recompute ? "按作息重算课程时间" : "调整事件时间",
+    description: "本地 ICS 时间编辑",
+    body,
+    footer,
+    className: "time-dialog",
+  });
+}
+
+function requestCancel(): void {
+  if (selected.size === 0) {
+    showToast("请先选择要取消的事件", "error");
+    return;
+  }
+  const plan = planCancel(workspace.document, currentProjection(), selected);
+  if (plan.blocked.length > 0) {
+    showToast(plan.blocked[0]!, "error");
+    return;
+  }
+  if (plan.entries.length === 0) {
+    showToast(plan.warnings[0] ?? "没有可取消的事件", "error");
+    return;
+  }
+  const details = el("div", { class: "confirm-body" });
+  details.append(
+    el("p", { text: `将取消 ${plan.entries.length} 次发生事件。` }),
+    el("p", { class: "field-hint", text: "取消会写入 STATUS:CANCELLED；事件仍保留在文档中并显示为已取消，可撤销。" }),
+  );
+  if (plan.warnings.length > 0) {
+    details.append(el("ul", { class: "sync-warnings" }, plan.warnings.map((warning) => el("li", { text: warning }))));
+  }
+  void confirmDialog({
+    title: "取消本次课程",
+    message: "取消不会删除 VEVENT，而是标记为已取消。",
+    details,
+    confirmLabel: "取消本次",
+    danger: true,
+  }).then((ok) => {
+    if (!ok) return;
+    try {
+      const changed = workspace.cancel(plan);
+      showToast(`已取消 ${changed} 次事件（可撤销）`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), "error");
+    }
+  });
+}
+
+function openMakeupDialog(): void {
+  const picked = occurrencesFor(selected);
+  if (picked.length !== 1) {
+    showToast("安排补课时只能选择 1 个事件", "error");
+    return;
+  }
+  const base = picked[0]!;
+  if (base.allDay) {
+    showToast("全天事件暂不支持安排补课", "error");
+    return;
+  }
+  const body = el("div", { class: "settings-body" });
+  body.append(
+    el("p", { class: "dialog-desc", text: `为「${base.summary}」创建一次新的补课事件，使用新的 UID，不影响原系列。` }),
+  );
+  const dateInput = el("input", { class: "text-input", attrs: { type: "date", value: base.start.date, id: "makeup-date" } });
+  const startInput = el("input", { class: "text-input", attrs: { type: "time", value: base.start.time, id: "makeup-start" } });
+  const endInput = el("input", { class: "text-input", attrs: { type: "time", value: base.end?.time ?? "", id: "makeup-end" } });
+  body.append(
+    el("label", { class: "field" }, [el("span", { class: "field-label", text: "补课日期" }), dateInput]),
+    el("div", { class: "field-row" }, [
+      el("label", { class: "field" }, [el("span", { class: "field-label", text: "开始时间" }), startInput]),
+      el("label", { class: "field" }, [el("span", { class: "field-label", text: "结束时间" }), endInput]),
+    ]),
+  );
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("取消", "secondary-button", () => handle.close()),
+    actionButton("创建补课", "primary-button", () => {
+      const plan = planMakeup(currentProjection(), base.key, {
+        date: dateInput.value,
+        startTime: startInput.value || undefined,
+        endTime: endInput.value || undefined,
+      });
+      if (plan.blocked.length > 0) {
+        showToast(plan.blocked[0]!, "error");
+        return;
+      }
+      try {
+        const uid = workspace.makeup(plan);
+        handle.close();
+        showToast(`已创建补课事件（新 UID ${uid.slice(0, 18)}…，可撤销）`);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+      }
+    }),
+  ]);
+  handle = showDialog({ title: "安排补课", description: "创建独立补课事件", body, footer, className: "time-dialog" });
+}
+
+function openMigrationDialog(): void {
+  const body = el("div", { class: "settings-body" });
+  body.append(
+    el("p", {
+      class: "dialog-desc",
+      text: "学期迁移会把所有事件日期整体平移到新学期第 1 周，并同步调整重复规则与例外；不支持平移的重复规则会阻止迁移。",
+    }),
+  );
+  const dateInput = el("input", {
+    class: "text-input",
+    attrs: { type: "date", value: workspace.document.settings.semesterStart, id: "migrate-start" },
+  });
+  const preview = el("dl", { class: "meta-grid" });
+  const warnList = el("ul", { class: "sync-warnings" });
+  const update = (): void => {
+    preview.replaceChildren();
+    warnList.replaceChildren();
+    const plan = planSemesterMigration(workspace.document, dateInput.value);
+    preview.append(
+      el("dt", { text: "新学期第 1 周" }),
+      el("dd", { text: plan.newStart || "—" }),
+      el("dt", { text: "日期平移" }),
+      el("dd", { text: `${plan.shiftDays} 天` }),
+      el("dt", { text: "涉及事件" }),
+      el("dd", { text: String(plan.eventCount) }),
+    );
+    for (const warning of [...plan.blocked.map((text) => `无法迁移：${text}`), ...plan.warnings]) {
+      warnList.append(el("li", { text: warning }));
+    }
+  };
+  dateInput.addEventListener("change", update);
+  update();
+  body.append(
+    el("label", { class: "field" }, [el("span", { class: "field-label", text: "新学期开始日期（非周一自动对齐）" }), dateInput]),
+    preview,
+    warnList,
+  );
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("取消", "secondary-button", () => handle.close()),
+    actionButton("执行学期迁移", "primary-button", () => {
+      const plan = planSemesterMigration(workspace.document, dateInput.value);
+      if (plan.blocked.length > 0) {
+        showToast(plan.blocked[0]!, "error");
+        return;
+      }
+      try {
+        const moved = workspace.migrateSemester(plan);
+        week = currentWeek(workspace.document);
+        handle.close();
+        showToast(`已迁移 ${moved} 个事件到新的学期开始日期（可撤销）`);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+      }
+    }),
+  ]);
+  handle = showDialog({ title: "学期迁移", description: "整体平移日历日期", body, footer, className: "time-dialog" });
+}
+
+function openRestoreDialog(): void {
+  const doc = workspace.document;
+  if (doc.sources.length === 0) {
+    showToast("还没有可恢复的数据源", "error");
+    return;
+  }
+  const body = el("div", { class: "settings-body" });
+  body.append(
+    el("p", {
+      class: "dialog-desc",
+      text: "恢复会用导入时的原始文本重建该数据源，丢弃之后的本地编辑；其他数据源不受影响。该操作可通过撤销恢复。",
+    }),
+  );
+  const select = el("select", { class: "select-input", attrs: { id: "restore-source" } });
+  for (const source of doc.sources) {
+    select.append(el("option", { attrs: { value: source.id }, text: `${source.title}（${source.stats.events} 个事件）` }));
+  }
+  body.append(el("label", { class: "field" }, [el("span", { class: "field-label", text: "选择数据源" }), select]));
+  let handle: ReturnType<typeof showDialog>;
+  const footer = el("div", { class: "dialog-actions" }, [
+    actionButton("取消", "secondary-button", () => handle.close()),
+    actionButton("恢复原始数据（丢弃本地修改）", "danger-text-button", () => {
+      const sourceId = select.value;
+      const source = doc.sources.find((entry) => entry.id === sourceId);
+      if (!source) return;
+      try {
+        const restored = workspace.restoreSource(sourceId);
+        handle.close();
+        showToast(`已从导入原文恢复「${source.title}」（${restored} 个事件，可撤销）`);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+      }
+    }),
+  ]);
+  handle = showDialog({ title: "恢复导入原始数据", description: "重建数据源", body, footer, className: "time-dialog" });
+}
+
 function openContextMenu(occurrence: Occurrence, event: MouseEvent): void {
   if (!selected.has(occurrence.key)) {
     selected = new Set([occurrence.key]);
@@ -491,12 +848,22 @@ function openContextMenu(occurrence: Occurrence, event: MouseEvent): void {
     contextMenu.append(item);
   };
   addItem("查看与编辑", openInspector);
+  addItem("调整时间…", () => openTimeDialog());
+  if (occurrencesFor(selected).some((item) => item.recurring)) {
+    addItem("取消本次课程…", requestCancel);
+  }
+  if (selected.size === 1) {
+    addItem("安排补课…", openMakeupDialog);
+  }
   addItem("调整课程组…", openGroupDialog);
   if (occurrencesFor(selected).some((item) => item.groupId)) {
     addItem("移出课程组", () => assignGroup(undefined));
   }
   addItem("导出选中事件", () => exportIcs("selected"));
-  addItem("删除事件…", requestDelete, true);
+  addItem("删除事件…", () => requestDelete("instance"), true);
+  if (occurrencesFor(selected).some((item) => item.recurring)) {
+    addItem("删除整个系列…", () => requestDelete("series"), true);
+  }
   contextMenu.hidden = false;
   const width = contextMenu.offsetWidth;
   const height = contextMenu.offsetHeight;
@@ -917,6 +1284,29 @@ function openSettings(): void {
       return removed;
     },
     onDownloadSource: downloadSource,
+    onRestoreSource: async (sourceId) => {
+      const source = workspace.document.sources.find((entry) => entry.id === sourceId);
+      if (!source) return false;
+      const ok = await confirmDialog({
+        title: "恢复导入原始数据？",
+        message: `将用导入原文重建「${source.title}」，丢弃之后的本地编辑（可通过撤销恢复）。`,
+        details: el("p", {
+          class: "field-hint",
+          text: "其他数据源与课程组不会受影响；原始文件备份保持不变。",
+        }),
+        confirmLabel: "恢复原始数据",
+        danger: true,
+      });
+      if (!ok) return false;
+      try {
+        const restored = workspace.restoreSource(sourceId);
+        showToast(`已恢复「${source.title}」（${restored} 个事件，可撤销）`);
+        return true;
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : String(error), "error");
+        return false;
+      }
+    },
   });
 }
 
@@ -1053,9 +1443,17 @@ function bindEvents(): void {
     toggleMenu(false);
     openUrlDialog();
   });
-  qs("#menu-google").addEventListener("click", () => {
+  qs("#menu-migrate").addEventListener("click", () => {
     toggleMenu(false);
-    openGoogleSyncDialog(workspace.document);
+    openMigrationDialog();
+  });
+  qs("#menu-recompute").addEventListener("click", () => {
+    toggleMenu(false);
+    openTimeDialog({ recompute: true });
+  });
+  qs("#menu-restore").addEventListener("click", () => {
+    toggleMenu(false);
+    openRestoreDialog();
   });
   qs("#menu-week-info").addEventListener("click", () => {
     toggleMenu(false);
@@ -1088,8 +1486,9 @@ function bindEvents(): void {
     });
 
   qs("#selection-edit").addEventListener("click", openInspector);
+  qs("#selection-time").addEventListener("click", () => openTimeDialog());
   qs("#selection-group").addEventListener("click", openGroupDialog);
-  qs("#selection-delete").addEventListener("click", requestDelete);
+  qs("#selection-delete").addEventListener("click", () => requestDelete());
   qs("#selection-export").addEventListener("click", () => exportIcs("selected"));
   qs("#selection-clear").addEventListener("click", () => {
     selected.clear();

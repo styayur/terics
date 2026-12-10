@@ -44,7 +44,7 @@ test.describe("workbench", () => {
     await page.locator("#week-host .event-block").first().click();
     await page.keyboard.press("Delete");
     await expect(page.locator("#dialog-root")).toContainText("删除选中事件");
-    await expect(page.locator("#dialog-root")).toContainText("将从工作区移除 1 个 VEVENT");
+    await expect(page.locator("#dialog-root")).toContainText("将执行 1 条删除或排除操作");
     await page.locator("#dialog-root .danger-button").click();
     await expect(page.locator("#toast")).toContainText("已删除 1 个事件");
     await expect(page.locator("#doc-meta")).toContainText("61 个发生事件");
@@ -69,7 +69,7 @@ test.describe("workbench", () => {
     const path = await download.path();
     const ics = await readFile(path!, "utf8");
     expect(ics).toContain("BEGIN:VCALENDAR\r\n");
-    expect(ics).toContain("PRODID:-//terics//Course Workbench 0.7//ZH-CN");
+    expect(ics).toContain("PRODID:-//terics//Course Workbench 0.8//ZH-CN");
     const calendar = new ICAL.Component(ICAL.parse(ics));
     expect(calendar.getAllSubcomponents("vevent")).toHaveLength(62);
     expect(calendar.getAllSubcomponents("vtimezone").length).toBeGreaterThanOrEqual(1);

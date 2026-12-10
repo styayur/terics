@@ -58,7 +58,7 @@ export interface CalendarSource {
   originHash?: string;
   warnings: string[];
   stats: CalendarSourceStats;
-  /** Present only for terics-native sources; keeps Google Calendar sync and course removal available. */
+  /** Present only for terics-native sources; kept for diagnostics and future re-normalization. */
   timetable?: unknown;
   /** Present for converted formats (CSV/HTML/XLSX/terics JSON), whose raw bytes are not the ICS. */
   backup?: SourceBackup;
@@ -73,12 +73,21 @@ export interface CourseGroup {
   createdAt: string;
 }
 
+export interface PeriodDefinition {
+  index: number;
+  start: string;
+  end: string;
+  label?: string;
+}
+
 export interface DocumentSettings {
   title: string;
   semesterStart: string;
   teachingWeeks: number;
   timezone: string;
   alarmMinutes: number;
+  /** Editable period schedule used by the week grid, time edits and time recomputation. */
+  periods?: PeriodDefinition[];
 }
 
 export interface CalendarDocument {
@@ -125,6 +134,8 @@ export interface Occurrence {
   generated: boolean;
   exception: boolean;
   recurring: boolean;
+  /** Original series instance date (YYYY-MM-DD) for recurring masters and exceptions. */
+  instanceDate?: string;
   kind: OccurrenceKind;
   allDay: boolean;
   structured: boolean;
@@ -168,9 +179,15 @@ export interface EditTarget {
   sourceId: string;
   uid: string;
   recurrenceId?: string;
+  /** Original instance date used to materialize a single-occurrence exception. */
+  instanceDate?: string;
+  mode?: "series" | "instance";
+  /** Apply the edit to the series master and every existing exception with the same UID. */
+  series?: boolean;
 }
 
 export interface EditPlan {
+  scope: "series" | "instance";
   targets: EditTarget[];
   /** Occurrences whose master/exception VEVENT receives the edit. */
   occurrenceKeys: string[];
@@ -181,10 +198,17 @@ export interface EditPlan {
   warnings: string[];
 }
 
+export type DeletionOperation =
+  | { type: "remove"; sourceId: string; uid: string; recurrenceId?: string }
+  | { type: "exclude"; sourceId: string; uid: string; instanceDate: string };
+
 export interface DeletionPlan {
+  scope: "instance" | "series";
   targets: EditTarget[];
+  operations: DeletionOperation[];
   occurrenceKeys: string[];
   eventCount: number;
+  excludedCount: number;
   groupTitles: string[];
   dateRange: { from: string; to: string } | null;
 }

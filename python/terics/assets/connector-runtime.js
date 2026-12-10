@@ -1,6 +1,7 @@
 "use strict";
 (() => {
   // src/core/types.ts
+  var APP_VERSION = "0.8.0";
   var DEFAULT_MAX_WEEK = 30;
   var FORMAT_LABELS = {
     csv: "CSV \u8BFE\u7A0B\u6E05\u5355",
@@ -4760,7 +4761,7 @@
 
   // src/connectors/page-runtime.ts
   window.__tericsConnectorRuntime = {
-    version: "0.7.0-rc.2",
+    version: APP_VERSION,
     manifests: connectorManifests,
     schools: listSchoolProfiles,
     detect: async () => {

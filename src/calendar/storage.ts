@@ -1,4 +1,12 @@
-import { CALENDAR_DOCUMENT_SCHEMA, DOC_MAX_BYTES, DOC_MAX_SOURCES, type CalendarDocument, type CalendarSource } from "./types";
+import { DEFAULT_PERIODS } from "../core/types";
+import {
+  CALENDAR_DOCUMENT_SCHEMA,
+  DOC_MAX_BYTES,
+  DOC_MAX_SOURCES,
+  type CalendarDocument,
+  type CalendarSource,
+  type PeriodDefinition,
+} from "./types";
 
 const DB_NAME = "terics-workbench";
 const DB_VERSION = 1;
@@ -83,7 +91,40 @@ export function validateDocument(value: unknown): CalendarDocument {
     throw new Error("工作区设置无效");
   }
   if (byteLength(JSON.stringify(doc)) > DOC_MAX_BYTES * 2) throw new Error("工作区数据超过安全上限");
+  migrateSettings(doc);
   return doc;
+}
+
+function migrateSettings(doc: CalendarDocument): void {
+  if (doc.settings.periods === undefined || (Array.isArray(doc.settings.periods) && doc.settings.periods.length === 0)) {
+    doc.settings.periods = DEFAULT_PERIODS.map((period) => ({ ...period }));
+    return;
+  }
+  if (!Array.isArray(doc.settings.periods) || doc.settings.periods.length > 30) throw new Error("工作区作息制度无效");
+  const periods: PeriodDefinition[] = [];
+  let previousEnd = -1;
+  for (const [position, entry] of doc.settings.periods.entries()) {
+    if (!entry || typeof entry !== "object") throw new Error("工作区作息制度无效");
+    const index = Number(entry.index);
+    const start = String(entry.start ?? "");
+    const end = String(entry.end ?? "");
+    if (index !== position + 1 || !/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) throw new Error("工作区作息制度无效");
+    const startMinutes = minutesOf(start);
+    const endMinutes = minutesOf(end);
+    if (startMinutes === null || endMinutes === null || endMinutes <= startMinutes || startMinutes < previousEnd) {
+      throw new Error("工作区作息制度无效");
+    }
+    previousEnd = endMinutes;
+    periods.push({ index, start, end, ...(entry.label ? { label: String(entry.label).slice(0, 40) } : {}) });
+  }
+  doc.settings.periods = periods;
+}
+
+function minutesOf(value: string): number | null {
+  const hours = Number(value.slice(0, 2));
+  const minutes = Number(value.slice(3, 5));
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
 }
 
 export async function loadWorkspace(): Promise<CalendarDocument | null> {

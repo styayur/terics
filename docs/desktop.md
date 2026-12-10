@@ -1,6 +1,6 @@
 # Python Desktop
 
-`main.pyw` remains the Windows entry point. v0.7.0-rc.2 preserves the Playwright-backed SIS browser, schema 2.0, file import and ICS export paths, while the Web surface moves to the calendar workbench. Shared event rules and Google Calendar managed-event properties remain aligned.
+`main.pyw` remains the Windows entry point. v0.8.0 preserves the Playwright-backed SIS browser, schema 2.0, file import and ICS export paths. Google native sync, OAuth and Calendar API dependencies were retired; the desktop app no longer contains a sync entry point, environment configuration or keyring credential store.
 
 ## Install
 
@@ -39,24 +39,9 @@ WHUT `2026-2027-1` has been accepted against a real page in the extension/browse
 
 The **清除登录状态** button asks for confirmation, closes the independent browser and removes the dedicated profile directory. Daily browser data is untouched.
 
-## Google Calendar
+## Calendar export
 
-The desktop Google sync button uses the official installed-app OAuth flow with a local loopback redirect. OAuth client configuration is supplied through environment variables:
-
-```powershell
-$env:TERICS_GOOGLE_CLIENT_ID = "..."
-$env:TERICS_GOOGLE_CLIENT_SECRET = "..."
-```
-
-or:
-
-```powershell
-$env:TERICS_GOOGLE_CLIENT_CONFIG = "C:\path\to\desktop-oauth-client.json"
-```
-
-Refresh tokens are stored through the OS keyring, not a plaintext config file. Use **清除 Google 授权** to remove them. No OAuth client ID or token is shipped in this repository or release. The target calendar picker includes primary, existing writer calendars and terics-created calendars, and shows the selected calendar before preview.
-
-Real Google Calendar sync is not verified because no authorized client/account was available in the release environment. The sync planner, legacy/camelCase events, manual-edit conflict protection and exact course removal are unit-tested, but do not replace real Calendar UI acceptance.
+Export produces a standard `.ics` file from the preview. Import that file into the calendar application of your choice; the desktop app does not connect to Google Calendar or any third-party calendar API. Historical native-sync notes are kept in [google-calendar.md](google-calendar.md) as a retirement record.
 
 ## CLI
 

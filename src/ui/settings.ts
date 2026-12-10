@@ -1,12 +1,14 @@
-import { mondayOfIso } from "../core/dates";
+import { mondayOfIso, timeToMinutes } from "../core/dates";
+import { DEFAULT_PERIODS } from "../core/types";
 import { button, el } from "./dom";
 import { showToast, showDialog } from "./dialogs";
-import type { CalendarDocument, CalendarSource, DocumentSettings } from "../calendar/types";
+import type { CalendarDocument, CalendarSource, DocumentSettings, PeriodDefinition } from "../calendar/types";
 
 export interface SettingsHandlers {
   onApply: (settings: DocumentSettings) => void;
   onRemoveSource: (sourceId: string) => Promise<boolean>;
   onDownloadSource: (source: CalendarSource) => void;
+  onRestoreSource: (sourceId: string) => Promise<boolean>;
 }
 
 const KIND_LABELS: Record<CalendarSource["kind"], string> = {
@@ -29,7 +31,10 @@ function inputField(label: string, input: HTMLInputElement | HTMLSelectElement, 
 
 export function openSettingsDialog(doc: CalendarDocument, handlers: SettingsHandlers): void {
   const body = el("div", { class: "settings-body" });
-  const deadline = el("p", { class: "dialog-desc", text: "学期与作息只影响周次映射和导出标题；不会改动 ICS 中事件的时区与钟面时间。" });
+  const deadline = el("p", {
+    class: "dialog-desc",
+    text: "学期与作息只影响周次映射和按作息的时间重算；不会改动 ICS 中事件的时区与钟面时间。",
+  });
   body.append(deadline);
 
   const title = el("input", { class: "text-input", attrs: { type: "text", value: doc.settings.title, maxlength: 80, id: "settings-title" } });
@@ -60,6 +65,64 @@ export function openSettingsDialog(doc: CalendarDocument, handlers: SettingsHand
     inputField("提前提醒（分钟）", alarm, "只影响之后导出的 ICS；0 表示不添加 VALARM。"),
   );
 
+  const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const periodSection = el("section", { class: "settings-periods" });
+  periodSection.append(
+    el("h3", { text: "作息制度" }),
+    el("p", { class: "field-hint", text: "周视图行数与「按作息重算课程时间」使用这份时间表；最多 30 节，结束时间必须晚于开始时间。" }),
+  );
+  const periodRows = el("div", { class: "period-rows" });
+  interface PeriodRowEntry {
+    index: HTMLElement;
+    start: HTMLInputElement;
+    end: HTMLInputElement;
+    row: HTMLElement;
+    label?: string;
+  }
+  const entries: PeriodRowEntry[] = [];
+  const renumber = (): void => {
+    entries.forEach((entry, position) => {
+      entry.index.textContent = `第 ${position + 1} 节`;
+    });
+  };
+  const addPeriodRow = (start: string, end: string, label?: string): void => {
+    if (entries.length >= 30) {
+      showToast("作息制度最多 30 节", "error");
+      return;
+    }
+    const row = el("div", { class: "period-row" });
+    const index = el("span", { class: "period-row-index" });
+    const startInput = el("input", { class: "text-input", attrs: { type: "time", value: start, "aria-label": "本节开始时间" } });
+    const endInput = el("input", { class: "text-input", attrs: { type: "time", value: end, "aria-label": "本节结束时间" } });
+    const remove = button("移除", "danger-text-button small", () => {
+      if (entries.length <= 1) {
+        showToast("至少保留 1 节", "error");
+        return;
+      }
+      const position = entries.findIndex((entry) => entry.row === row);
+      if (position >= 0) entries.splice(position, 1);
+      row.remove();
+      renumber();
+    });
+    row.append(index, startInput, endInput, remove);
+    entries.push({ index, start: startInput, end: endInput, row, ...(label ? { label } : {}) });
+    periodRows.append(row);
+    renumber();
+  };
+  const initialPeriods = doc.settings.periods && doc.settings.periods.length > 0 ? doc.settings.periods : DEFAULT_PERIODS;
+  for (const period of initialPeriods) addPeriodRow(period.start, period.end, period.label);
+  periodSection.append(
+    periodRows,
+    el("div", { class: "period-actions" }, [
+      button("添加一节", "link-button", () => addPeriodRow("08:00", "08:45")),
+      button("恢复默认作息", "link-button", () => {
+        for (const entry of entries.splice(0)) entry.row.remove();
+        for (const period of DEFAULT_PERIODS) addPeriodRow(period.start, period.end);
+      }),
+    ]),
+  );
+  body.append(periodSection);
+
   const sourceSection = el("section", { class: "settings-sources" });
   sourceSection.append(el("h3", { text: "数据源与原始备份" }));
   if (doc.sources.length === 0) {
@@ -81,13 +144,24 @@ export function openSettingsDialog(doc: CalendarDocument, handlers: SettingsHand
     }
     const actions = el("div", { class: "source-actions" });
     const download = button("下载原始文件", "secondary-button small", () => handlers.onDownloadSource(source));
+    if (source.originalText.trim()) {
+      actions.append(
+        button("恢复原始数据", "secondary-button small", () => {
+          void (async () => {
+            const restored = await handlers.onRestoreSource(source.id);
+            if (restored) close();
+          })();
+        }),
+      );
+    }
     const remove = button("移除", "danger-text-button small", () => {
       void (async () => {
         const removed = await handlers.onRemoveSource(source.id);
         if (removed) close();
       })();
     });
-    actions.append(download, remove);
+    actions.prepend(download);
+    actions.append(remove);
     row.append(info, actions);
     sourceSection.append(row);
   }
@@ -95,7 +169,7 @@ export function openSettingsDialog(doc: CalendarDocument, handlers: SettingsHand
   body.append(
     el("p", {
       class: "inspector-footnote",
-      text: "所有解析、编辑与保存都在本机浏览器中完成。Google 同步只在你主动连接后读取你选择的日历。",
+      text: "所有解析、编辑与保存都在本机浏览器中完成，不会连接第三方日历服务；导出的 ICS 可在你选择的日历应用中手动导入。",
     }),
   );
 
@@ -121,6 +195,32 @@ export function openSettingsDialog(doc: CalendarDocument, handlers: SettingsHand
       showToast("提醒分钟必须在 0–240 之间", "error");
       return;
     }
+    const periods: PeriodDefinition[] = [];
+    let previousEnd: number | null = null;
+    for (const [position, entry] of entries.entries()) {
+      const start = entry.start.value;
+      const end = entry.end.value;
+      if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(end)) {
+        showToast(`第 ${position + 1} 节的时间格式无效`, "error");
+        return;
+      }
+      const startMinutes = timeToMinutes(start);
+      const endMinutes = timeToMinutes(end);
+      if (startMinutes === null || endMinutes === null || endMinutes <= startMinutes) {
+        showToast(`第 ${position + 1} 节的结束时间必须晚于开始时间`, "error");
+        return;
+      }
+      if (previousEnd !== null && startMinutes < previousEnd) {
+        showToast(`第 ${position + 1} 节与上一节时间重叠`, "error");
+        return;
+      }
+      previousEnd = endMinutes;
+      periods.push({ index: position + 1, start, end, ...(entry.label ? { label: entry.label } : {}) });
+    }
+    if (periods.length === 0) {
+      showToast("至少保留 1 节课", "error");
+      return;
+    }
     try {
       const settings: DocumentSettings = {
         title: title.value.trim().slice(0, 80) || "我的课表",
@@ -128,6 +228,7 @@ export function openSettingsDialog(doc: CalendarDocument, handlers: SettingsHand
         teachingWeeks: weekValue,
         timezone: zone,
         alarmMinutes: Math.round(alarmValue),
+        periods,
       };
       handlers.onApply(settings);
       showToast("设置已保存");

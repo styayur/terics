@@ -11,23 +11,28 @@
 
 - **Web 工作台**：<https://styayur.github.io/terics/>
 - **Repository**：<https://github.com/styayur/terics>
-- **当前候选版本** `v0.7.0-rc.2`（Refinement）
-- **发行说明**：[docs/release-notes-v0.7.0-rc.2.md](docs/release-notes-v0.7.0-rc.2.md)
-- **验收报告**：[docs/v0.7.0-rc.2-acceptance.md](docs/v0.7.0-rc.2-acceptance.md)（rc.1 报告保留为 [docs/v0.7.0-acceptance.md](docs/v0.7.0-acceptance.md)）
+- **当前稳定版本** `v0.8.0`（Cadence）
+- **发行说明**：[docs/release-notes-v0.8.0.md](docs/release-notes-v0.8.0.md)
+- **验收报告**：[docs/v0.8.0-acceptance.md](docs/v0.8.0-acceptance.md)（v0.7 历史报告保留）
 
-> `v0.7.0-rc.2` 是 v0.7.0 工作台形态的收敛候选版：界面去噪、ICS 语义合并、时区/WKST 安全、rc.1 兼容与导入性能。真实 Google OAuth、真实 Calendar 网页端写入和真实学校登录回归仍缺少外部账号环境，不能标记为已通过；Stable 继续受这些门槛约束。
+> `v0.8.0 — Cadence` 把工作台补成完整的学期编辑闭环：单次发生/整个系列的范围化编辑、调课、取消、补课、学期迁移、可编辑作息制度、恢复原始导入数据，以及扩展端的双主操作与自动识别当前学期。
+>
+> **Terics 不再直接连接 Google Calendar。** 用户可以将标准 ICS 文件导入自己选择的日历应用。v0.8.0 移除 Web 与 Python Desktop 的 Google 原生同步、OAuth 流程及相关依赖；标准 ICS 的 UID、SEQUENCE、时区与重复语义保持不变。
 
-## v0.7.0-rc.2 收敛
+## v0.8.0 Cadence 重点
 
-RC.2 不扩展功能范围，只收敛 RC.1：
+1. **范围化编辑与异常**：选择单次发生时创建 `RECURRENCE-ID` 例外；选择整个系列时同步修改主事件与已有例外。删除区分“仅此次”（生成的实例写 `EXDATE`）与“整个系列”。
+2. **调课、取消与补课**：按日期/平移天数/起止时间调整；取消写入 `STATUS:CANCELLED` 而不删除；补课创建全新 UID 的独立事件。
+3. **作息与学期迁移**：作息制度可在设置中增删、重排并校验重叠；`按作息重算` 使用事件节次描述重算钟面时间；学期迁移整体平移事件、重复规则与例外。
+4. **恢复与历史**：任意来源可从导入原文重建，丢弃之后的本地编辑；所有编辑进入撤销/重做历史。
+5. **扩展双主操作**：popup 自动识别当前学期，主操作为“下载本学期 ICS”和“在 Web 中打开（一次性 handoff）”；适配器与学期细节收进高级选项。
+6. **标准日历导入**：导出的 `.ics` 使用 RFC 5545、CRLF 与字节安全折行，可在 Google Calendar、Apple Calendar、Outlook 等兼容应用中选择“导入”。本项目不声称已对所有第三方日历完成真实兼容验收。
 
-1. **空工作台去噪**：只剩一个居中的导入区（点击、多文件拖放、Enter/Space、触摸），格式说明收缩为一行；品牌标签、版本/状态、常驻流程文案和原则列表移出首屏。
-2. **信息入口收敛**：应用栏的圆圈 i 打开原生对话框，分「当前工作区 / 使用 / 关于」三页，支持方向键、Home/End、Escape 与焦点恢复；版本只在关于页出现。
-3. **ICS 语义合并**：忽略 `SEQUENCE`/`DTSTAMP`/属性顺序的比较指纹；同 UID 不同地点/教师/描述判为内容冲突，必须显式跳过、替换或重命名；系列与例外是一个冲突单元，改名保持 UID 映射。
-4. **时区与重复规则安全**：`VTIMEZONE` 定义冲突默认阻止导出并要求明确选择；真实 `WKST` 与 `COUNT` 展开生效，非法 `WKST`/序号 `BYDAY` 整条规则拒绝并通过警告横幅 + 提示弹窗呈现。
-5. **rc.1 兼容与性能**：真实 rc.1 工作区、`.terics.json` 与 Schema 2.0 文件可直接打开；ICS 折行重写后 3,840 事件压力预览 2,645 → 267 ms（同机同浏览器），压力后 JS 堆 133.7 → 55.5 MB。
+## 发行政策变更
 
-## v0.7.0 重点
+从 v0.8.0 起，Stable 门禁改为**项目内自动化工程验证 + 公开发行验证**，不再要求维护者提供真实学校账号、真实 Google OAuth/Calendar 环境、物理移动设备或屏幕阅读器人工走查。历史 WHUT 真实验收事实保留，但不再扩展为新的真实环境回归验收；取消的外部门禁标记为 `OUT_OF_SCOPE`，而不是 `PASS`。本次变更是发布范围与政策修订，不代表此前未验证项已经通过。
+
+## v0.7 基础能力
 
 1. **课表优先的 Web 工作台**：首页只有一个导入入口。导入成功后直接进入周视图，不再有常驻流程侧栏、巨大导出面板或营销式首屏。
 2. **ICS 成为核心文档**：每个数据源保存原始内容行，未编辑的属性按原样导出。保留 UID、DTSTART/DTEND/DURATION、TZID/VTIMEZONE、RRULE/RDATE/EXDATE、RECURRENCE-ID、VALARM、DESCRIPTION、SEQUENCE、`X-*` 以及未知合法组件。
@@ -35,7 +40,7 @@ RC.2 不扩展功能范围，只收敛 RC.1：
 4. **对象式编辑**：点击选中、双击课程结构、多选、右键菜单、键盘操作与触屏操作等价；批量改名/地点/教师/备注/删除，保存前显示影响范围，全部可撤销/重做。
 5. **教学周工作台**：12 节固定行高的七日周视图、教学周标尺、全天事件条、冲突提示和分组列表；移动端使用底部操作栏与底部抽屉。
 6. **本地持久化**：工作区保存在 IndexedDB；可另存/重开 `.terics.json` 工作区文件。关闭页面不会丢失已导入内容。
-7. **可选的旧入口**：教务网址识别、Google Calendar 同步和学期/节次设置收进按需菜单，不干扰日常编辑。
+7. **按需入口**：教务网址识别、学期迁移、按作息重算、恢复原始数据与学期/作息设置收进按需菜单，不干扰日常编辑。
 8. **安全边界不变**：HTML/拖放 XSS 修复、ICS 配额、递归深度限制、无脚本/外部资源加载、原文件不覆盖、原子批量提交与失败恢复全部保留。
 
 ## 产品流程
@@ -54,11 +59,12 @@ RC.2 不扩展功能范围，只收敛 RC.1：
 ### 工作台
 
 - 统一的导入按钮与拖放区，支持同时选择多个文件
-- 学期开始、教学周数、显示时区、提醒时间在设置中按需调整
-- 教学周标尺、七日周视图、全天事件、冲突横幅
+- 学期开始、教学周数、显示时区、提醒时间与作息制度在设置中按需调整
+- 教学周标尺、七日周视图（行数跟随作息制度）、全天事件、冲突横幅
 - 列表按来源/课程/上课系列分组，可展开每次发生
-- 事件详情面板（桌面右侧，移动端底部抽屉）
-- 选中操作栏：编辑、分组、导出选中、删除
+- 事件详情面板（桌面右侧，移动端底部抽屉），重复事件可选“仅此次发生 / 整个重复系列”
+- 选中操作栏：编辑、调整时间、分组、导出选中、删除
+- 右键菜单：查看与编辑、调整时间、取消本次课程、安排补课、删除事件或整个系列
 - 撤销/重做与快捷键：`Ctrl+Z`、`Ctrl+Shift+Z`/`Ctrl+Y`、`Ctrl+S`（保存工作区）、`Ctrl+O`（打开文件）、`Delete`
 
 ## 导入格式
@@ -89,8 +95,11 @@ RC.2 不扩展功能范围，只收敛 RC.1：
 - **单个/批量字段**：课程名称、地点、教师、备注。
 - **教师/备注保护**：仅当 `DESCRIPTION` 是 terics 结构化格式（含 `教师:`、`备注:`、`课程 ID:`、`上课实例 ID:`）时才允许改写；第三方 ICS 不会猜测或覆盖描述。
 - **课程组**：新建、调整、移出。外部 ICS 不会按摘要自动合并。
-- **删除**：显示涉及事件数、日期范围和课程组；原子提交，支持撤销。
-- **重复系列**：本版本编辑整条系列；单次发生编辑、按周编辑和调课裁剪推迟到 v0.8.0，界面会明确提示。
+- **删除**：区分“仅此次”与“整个系列”，显示涉及事件数、日期范围和课程组；原子提交，支持撤销。
+- **重复系列**：单次发生编辑会创建 `RECURRENCE-ID` 例外；整个系列可平移日期/时间并同步移动已有例外。生成的单次删除使用 `EXDATE`，不会在导出后“复活”。
+- **调课、取消、补课**：调课修改时间；取消写入 `STATUS:CANCELLED`；补课创建新 UID 的独立事件。
+- **学期迁移与作息**：按日期整体平移事件、重复规则与例外；作息制度可编辑，用于周视图行数和按作息重算。
+- **恢复原始数据**：任选一个来源，用导入原文重建并丢弃之后的本地编辑。
 - **撤销/重做**：每个工作区修订保存完整克隆；编辑失败不会留下半完成文档。
 
 ## 文档模型与往返
@@ -114,7 +123,8 @@ RC.2 不扩展功能范围，只收敛 RC.1：
 - ICS 解析有大小、组件数量、嵌套深度和递归展开配额；不触发脚本、外部请求或网络访问。
 - 原始输入文件保留为数据源备份，可随时下载；导出不会覆盖原文件。
 - 扩展权限保持 `activeTab`、`scripting`、`storage`，交接 URL 只含不透明 `requestId + nonce`。
-- Google Calendar 同步必须预览、确认，并保留手动修改保护；未配置 OAuth 时直接禁用。
+- Google Calendar、OAuth 与任何第三方日历 API 均不在代码或构建参数中；应用不发起相关网络请求。
+- 导出的标准 ICS 由用户自行导入所选日历应用；项目不声称已完成所有第三方日历的真实兼容验收。
 - 详细数据流：[docs/privacy.md](docs/privacy.md) · [docs/threat-model.md](docs/threat-model.md)
 
 ## Chrome / Edge 扩展
@@ -138,7 +148,7 @@ Manifest V3，权限保持最小：
 - Playwright 独立浏览器与 profile
 - 文件导入、`.terics.json`、ICS 导出
 - 手动登录后只读提取
-- Google installed-app OAuth + 系统 keyring
+- 无 Google 原生同步、OAuth 或 Calendar API 依赖
 
 ```powershell
 git clone https://github.com/styayur/terics.git
@@ -152,18 +162,14 @@ python main.pyw
 
 详见 [docs/desktop.md](docs/desktop.md)。
 
-## Google Calendar
+## 导入到日历应用
 
-Web 使用 Google Identity Services Token Model；access token 只在内存，页面隐藏时撤销。Python 使用 installed-app OAuth，refresh token 在系统 keyring。
+Terics 不再直接连接 Google Calendar。完成编辑后，在右上角菜单导出全部或选中事件的 `.ics`，再在你选择的日历应用中使用“导入”功能：
 
-- Scopes：`calendar.events`、`calendar.app.created`、`calendar.calendarlist.readonly`
-- 不请求 Gmail、通讯录或邮件
-- 目标日历必须显式选择并可看到名称/ID
-- 预览 Create / Update / Skip / Conflict / Delete
-- 空课表禁止批量删除，删除需额外确认
-- 检测到托管事件被手动修改时跳过覆盖
+- Google Calendar：设置 → 导入和导出 → 选择 `.ics` 文件
+- Apple Calendar / Outlook 等：使用各自的标准 ICS 导入入口
 
-真实账号授权与网页端验收不能由 mock 代替。清单见 [docs/google-calendar.md](docs/google-calendar.md)。
+导出保留 UID、`SEQUENCE`、`RECURRENCE-ID`、`RRULE`、`VTIMEZONE` 与未知合法属性，便于重复导入时识别同一事件。各第三方应用的实际显示与去重行为由其自身实现决定；本项目只验证标准 ICS 输出，不声称已完成所有应用的网页端人工验收。历史 Google 同步说明见 [docs/google-calendar.md](docs/google-calendar.md)（已退役）。
 
 ## Connector 支持状态
 
@@ -193,7 +199,7 @@ WHUT 的 Verified 只代表已验收的 `2026-2027-1 student timetable layout`�
 - [移动端周视图](docs/acceptance/v0.7.0-rc.2/after/rc2-week-mobile.png)
 - [移动端空工作台](docs/acceptance/v0.7.0-rc.2/after/rc2-empty-mobile.png)
 
-性能对比见 [docs/acceptance/v0.7.0-rc.2/perf](docs/acceptance/v0.7.0-rc.2/perf)；rc.1 的完整截图保留在 [docs/acceptance/v0.7.0](docs/acceptance/v0.7.0)。
+性能与内存结果见 `docs/acceptance/v0.8.0/perf.json`；历史对比保留在 [docs/acceptance/v0.7.0-rc.2/perf](docs/acceptance/v0.7.0-rc.2/perf) 与 [docs/acceptance/v0.7.0](docs/acceptance/v0.7.0)。
 
 ## 测试
 
@@ -214,15 +220,16 @@ npm run test:consistency
 python main.pyw --smoke-test
 ```
 
-当前自动化结果、覆盖范围和未验证项见 [docs/testing.md](docs/testing.md) 和 [docs/v0.7.0-rc.2-acceptance.md](docs/v0.7.0-rc.2-acceptance.md)。
+当前自动化结果、覆盖范围和未验证项见 [docs/testing.md](docs/testing.md) 和 [docs/v0.8.0-acceptance.md](docs/v0.8.0-acceptance.md)。
 
 ## 已知限制
 
-- 复杂重复规则编辑（单次发生、BYDAY 组合调整、跨学期迁移）推迟到 v0.8.0；当前会明确提示而不是静默改写。
+- 复杂重复规则（非周频率、序列 `BYDAY` 整体平移等）会明确阻止或提示，而不是静默改写。
 - 外部 ICS 的教师/备注只在结构化 `DESCRIPTION` 下可编辑；其他格式保持只读。
 - 单文件 10 MiB、工作区 24 MiB；超出时拒绝导入或保存。
-- 真实 Google OAuth、完整学期 Calendar 写入、重复同步、Update/Skip、删除和网页端核验仍未完成。
-- 真实 WHUT 登录回归需要可用账号环境；已完成的历史验收不代表当前会话可用。
+- 第三方日历应用的导入显示、去重与账户同步未做真实网页端人工验收，也**不属于** v0.8.0 发布门禁。
+- 物理移动设备手势、虚拟键盘与屏幕阅读器人工走查未执行；自动化覆盖为 Chromium 移动视口/触摸模拟与 DOM 可访问性断言。
+- 历史 WHUT 真实验收只对应已验证的学期与页面布局，不代表当前环境或所有学校可用。
 - 不提供签名 EXE 或浏览器商店包。
 
 ## 文档
@@ -233,12 +240,12 @@ python main.pyw --smoke-test
 - [界面设计系统](.interface-design/system.md)
 - [输入格式](docs/formats.md)
 - [测试](docs/testing.md)
-- [v0.7.0 验收报告（rc.1）](docs/v0.7.0-acceptance.md)
-- [v0.7.0-rc.2 验收报告](docs/v0.7.0-rc.2-acceptance.md)
-- [发行说明（rc.2）](docs/release-notes-v0.7.0-rc.2.md)
+- [v0.8.0 验收报告](docs/v0.8.0-acceptance.md)
+- [发行说明（v0.8.0）](docs/release-notes-v0.8.0.md)
+- [v0.7.0-rc.2 历史验收报告](docs/v0.7.0-rc.2-acceptance.md)
 - [浏览器扩展](docs/browser-extension.md)
 - [Python Desktop](docs/desktop.md)
-- [Google Calendar](docs/google-calendar.md)
+- [日历导入说明（Google 同步已退役）](docs/google-calendar.md)
 - [隐私](docs/privacy.md)
 - [威胁模型](docs/threat-model.md)
 - [数据流](docs/data-flow.md)
@@ -249,9 +256,9 @@ python main.pyw --smoke-test
 
 **terics** is a local-first timetable workbench: import ICS files or exported registrar timetables, inspect and edit them by teaching week, and export standards-compliant ICS without uploading anything. The Web app is a static TypeScript/Vite SPA; the repository also contains a Manifest V3 Chrome/Edge extension and a Python 3.12+ Tkinter desktop app that share the same documented exchange format.
 
-v0.7.0 reorganizes the product around the calendar document: multi-source imports with duplicate and UID-conflict handling, reversible batch edits, teaching-week and grouped-list views, IndexedDB persistence, and lossless round-trips for unedited ICS properties. Account-free, telemetry-free and offline-first remain invariants.
+v0.8.0 adds Cadence editing: scoped occurrence/series edits, cancel, makeup, semester migration, editable period schedules, original-import recovery, and automated accessibility coverage. Native Google Calendar sync was retired; users import the exported standard ICS into the calendar app of their choice. The project does not claim real-UI acceptance across all third-party calendar applications.
 
-`v0.7.0-rc.2` is a refinement of that candidate: a single-zone empty state, an information dialog behind the app-bar **i**, semantic merge fingerprints with explicit content conflicts, timezone/WKST safety, verified rc.1 workspace compatibility, and a ~10× faster stress import preview.
+`v0.7.0-rc.2` remains the historical refinement candidate: a single-zone empty state, an information dialog behind the app-bar **i**, semantic merge fingerprints with explicit content conflicts, timezone/WKST safety, verified rc.1 workspace compatibility, and a ~10× faster stress import preview.
 
 ## License
 

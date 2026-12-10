@@ -1,7 +1,7 @@
-import { DEFAULT_PERIODS } from "../core/types";
 import { addDaysIso, daysBetween, mondayOfIso, timeToMinutes } from "../core/dates";
+import { effectivePeriods } from "../calendar/time";
 import { el } from "./dom";
-import type { CalendarDocument, Occurrence, ProjectionResult } from "../calendar/types";
+import type { CalendarDocument, Occurrence, PeriodDefinition, ProjectionResult } from "../calendar/types";
 
 const ROW_HEIGHT = 64;
 const WEEKDAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
@@ -31,23 +31,22 @@ export function currentWeek(doc: CalendarDocument, today = new Date()): number {
   return Math.max(1, Math.min(weeks, week));
 }
 
-function periodForStart(time: string): number {
+function periodPosition(time: string, periods: PeriodDefinition[]): number {
   const minutes = timeToMinutes(time);
-  const periods = DEFAULT_PERIODS;
-  const inside = periods.find((period) => minutes >= timeToMinutes(period.start) && minutes < timeToMinutes(period.end));
-  if (inside) return inside.index;
-  const next = periods.find((period) => timeToMinutes(period.start) >= minutes);
-  return next?.index ?? periods[periods.length - 1]!.index;
+  const inside = periods.findIndex((period) => minutes >= timeToMinutes(period.start) && minutes < timeToMinutes(period.end));
+  if (inside >= 0) return inside;
+  const next = periods.findIndex((period) => timeToMinutes(period.start) >= minutes);
+  return next >= 0 ? next : periods.length - 1;
 }
 
-function periodForEnd(startIndex: number, endTime: string | undefined): number {
-  if (!endTime) return startIndex;
+function periodEndPosition(startPosition: number, endTime: string | undefined, periods: PeriodDefinition[]): number {
+  if (!endTime) return startPosition;
   const minutes = timeToMinutes(endTime);
-  let index = startIndex;
-  for (const period of DEFAULT_PERIODS) {
-    if (timeToMinutes(period.start) < minutes) index = period.index;
-  }
-  return Math.max(startIndex, index);
+  let position = startPosition;
+  periods.forEach((period, index) => {
+    if (timeToMinutes(period.start) < minutes) position = index;
+  });
+  return Math.max(startPosition, position);
 }
 
 interface PlacedOccurrence {
@@ -57,13 +56,13 @@ interface PlacedOccurrence {
   lane: number;
 }
 
-function lanePlacement(list: Occurrence[]): { items: PlacedOccurrence[]; lanes: number } {
+function lanePlacement(list: Occurrence[], periods: PeriodDefinition[]): { items: PlacedOccurrence[]; lanes: number } {
   const sorted = [...list].sort((left, right) => left.start.time.localeCompare(right.start.time));
   const laneEnds: number[] = [];
   const items: PlacedOccurrence[] = [];
   for (const occurrence of sorted) {
-    const startIndex = periodForStart(occurrence.start.time);
-    const endIndex = periodForEnd(startIndex, occurrence.end?.time);
+    const startIndex = periodPosition(occurrence.start.time, periods);
+    const endIndex = periodEndPosition(startIndex, occurrence.end?.time, periods);
     let lane = laneEnds.findIndex((end) => end < startIndex);
     if (lane === -1) {
       lane = laneEnds.length;
@@ -85,11 +84,11 @@ function toneFor(groupId: string | undefined): string {
 
 export const toneClass = toneFor;
 
-function isChipOccurrence(occurrence: Occurrence): boolean {
+function isChipOccurrence(occurrence: Occurrence, periods: PeriodDefinition[]): boolean {
   if (occurrence.allDay || !occurrence.start.time) return true;
   const minutes = timeToMinutes(occurrence.start.time);
-  const first = DEFAULT_PERIODS[0]!;
-  const last = DEFAULT_PERIODS[DEFAULT_PERIODS.length - 1]!;
+  const first = periods[0]!;
+  const last = periods[periods.length - 1]!;
   return minutes < timeToMinutes(first.start) || minutes >= timeToMinutes(last.end);
 }
 
@@ -101,7 +100,7 @@ export function renderWeekRuler(doc: CalendarDocument, projection: ProjectionRes
     const node = el("button", {
       class: `week-notch${index === week ? " selected" : ""}${withEvents.has(index) ? " has-events" : ""}`,
       text: String(index),
-      attrs: { type: "button", "aria-label": `第 ${index} 周`, "aria-pressed": index === week },
+      attrs: { type: "button", "aria-label": `第 ${index} 周`, "aria-pressed": String(index === week) },
     });
     node.addEventListener("click", () => handlers.onWeekChange(index));
     ruler.append(node);
@@ -117,6 +116,7 @@ export function renderWeek(
   handlers: WeekHandlers,
 ): HTMLElement {
   const weekStart = addDaysIso(mondayOfIso(doc.settings.semesterStart), (options.week - 1) * 7);
+  const periods = effectivePeriods(doc.settings);
   const container = el("div", { class: "week-canvas" });
   const head = el("div", { class: "week-head" });
   head.append(el("div", { class: "week-corner", text: `${options.week} 周` }));
@@ -143,9 +143,9 @@ export function renderWeek(
 
   const body = el("div", { class: "week-body" });
   const axis = el("div", { class: "time-axis" });
-  for (const period of DEFAULT_PERIODS) {
+  for (const period of periods) {
     axis.append(
-      el("div", { class: "time-slot" }, [
+      el("div", { class: "time-slot", attrs: { title: `${period.label ?? `第 ${period.index} 节`} ${period.start}–${period.end}` } }, [
         el("span", { class: "period-index", text: String(period.index) }),
         el("span", { class: "period-time", text: period.start }),
       ]),
@@ -153,7 +153,7 @@ export function renderWeek(
   }
   body.append(axis);
   for (const column of dayColumns) {
-    for (const period of DEFAULT_PERIODS) {
+    for (const period of periods) {
       column.append(el("div", { class: "week-slot", attrs: { "aria-hidden": "true", "data-period": period.index } }));
     }
     body.append(column);
@@ -162,9 +162,9 @@ export function renderWeek(
   const conflictKeys = new Set(projection.conflicts.flatMap((conflict) => conflict.keys));
   dates.forEach((date, dayIndex) => {
     const onDay = projection.occurrences.filter((occurrence) => occurrence.start.date === date);
-    const chips = onDay.filter(isChipOccurrence);
-    const timed = onDay.filter((occurrence) => !isChipOccurrence(occurrence));
-    const { items, lanes } = lanePlacement(timed);
+    const chips = onDay.filter((occurrence) => isChipOccurrence(occurrence, periods));
+    const timed = onDay.filter((occurrence) => !isChipOccurrence(occurrence, periods));
+    const { items, lanes } = lanePlacement(timed, periods);
     const column = dayColumns[dayIndex]!;
     for (const placed of items) {
       const occurrence = placed.occurrence;
@@ -180,12 +180,12 @@ export function renderWeek(
           .join(" "),
         attrs: {
           type: "button",
-          "aria-pressed": selected.has(occurrence.key),
+          "aria-pressed": String(selected.has(occurrence.key)),
           "aria-label": `${occurrence.summary}，${occurrence.start.date} ${occurrence.start.time}`,
         },
         dataset: { key: occurrence.key },
       });
-      block.style.top = `${(placed.startIndex - 1) * ROW_HEIGHT + 3}px`;
+      block.style.top = `${placed.startIndex * ROW_HEIGHT + 3}px`;
       block.style.height = `${(placed.endIndex - placed.startIndex + 1) * ROW_HEIGHT - 6}px`;
       block.style.left = `calc(${(placed.lane / lanes) * 100}% + 3px)`;
       block.style.width = `calc(${100 / lanes}% - 6px)`;
@@ -209,7 +209,7 @@ export function renderWeek(
     for (const occurrence of chips) {
       const chip = el("button", {
         class: `day-chip${selected.has(occurrence.key) ? " selected" : ""}${occurrence.kind === "cancelled" ? " is-cancelled" : ""}`,
-        attrs: { type: "button", "aria-pressed": selected.has(occurrence.key) },
+        attrs: { type: "button", "aria-pressed": String(selected.has(occurrence.key)) },
         text: occurrence.allDay ? occurrence.summary : `${occurrence.start.time} ${occurrence.summary}`,
       });
       chip.addEventListener("click", (event) => handlers.onSelect(occurrence, event));

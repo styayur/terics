@@ -198,11 +198,17 @@ UID 不得包含课程显示名、教师或教室。
 
 递归禁止密码、Cookie、Access Token、Refresh Token、Session Token、CSRF/XSRF、Authorization 和 Credentials 字段。解析后仍需检查 schemaVersion、课程 ID、meeting ID、日期、周次和节次。
 
-### Google Calendar 同步
+### 原生日历同步（已退役）
 
-- 只考虑私有扩展属性 `terics_source=terics` 且 `terics_term_id` 匹配的事件。
-- 同步计划必须先展示 create/update/skip/delete candidates。
-- 空课表不得产生删除候选。
-- 删除候选需要用户再次确认。
-- 不得删除其他应用事件。
-- 不进行后台自动同步。
+v0.8.0 起不存在 Google Calendar 或其它第三方日历的原生同步、OAuth 或 API 写入路径。互操作边界是标准 ICS 导出，由用户自行导入所选日历应用。
+
+### 时间编辑与删除
+
+- 单次时间编辑必须通过 `RECURRENCE-ID` 例外实现，不得改写主事件。
+- 整系列时间平移必须同时移动 `DTSTART`、可安全平移的 `RRULE`、`RDATE`、`EXDATE` 与已有例外；不支持的规则必须阻止并提示。
+- 删除生成的单次发生必须写入 `EXDATE`，导出后不得重新出现。
+- 删除显式例外必须同时移除对应排除，避免遗留不一致。
+- 删除整个系列必须级联移除同一 UID 的主事件与例外。
+- 取消写入 `STATUS:CANCELLED`，不删除 VEVENT；补课必须使用新 UID。
+- 学期迁移保持事件相对学期开始的周次偏移，并同步移动例外。
+- 所有编辑必须可撤销，失败时不得留下半完成文档。

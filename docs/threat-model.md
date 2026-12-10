@@ -4,8 +4,7 @@
 
 - 学生身份和学校登录会话
 - 个人课表、教师、教室、日历事件
-- Google OAuth access/refresh token
-- 用户 Google Calendar 的事件完整性
+- 导出的 ICS 与 `.terics.json` 数据完整性
 - GitHub 仓库、Actions、Release 和 Pages 供应链
 
 ## 威胁与控制
@@ -26,34 +25,22 @@
 | ZIP Slip / symlink | 拒绝绝对路径、`..`、反斜杠、符号链接、重复 entry |
 | XML attack | 拒绝 DTD/ENTITY、限制 XML depth 和 entry size |
 | 伪造课程身份 | 精确 courseId/meetingId；禁止按标题模糊删除 |
-| Calendar 大规模误删 | 空数据/验证失败阻止删除；只匹配 calendarId + tericsManaged + termId + courseId |
-| 覆盖用户手动 Calendar 修改 | 存 `tericsRenderedHash`；检测远程字段漂移后进入 conflict 并跳过 PATCH |
-| 重复 Calendar 事件 | 稳定 event ID/UID；重复 UID 检测后禁止自动删除/更新 |
-| Partial API failure | 每事件独立 error、幂等重试、分别报告本地/Calendar 结果 |
-| OAuth token 泄露 | Web 内存 token；Python keyring；API error 不含 token；无 token 日志 |
-| OAuth scope 过度 | Calendar only；不请求 Gmail/通讯录 |
+| 重复/误删本地事件 | 删除区分单次与整系列并显示影响范围；生成实例写 `EXDATE`；全部操作可撤销 |
+| 异常重复规则被误改 | 不支持的 RRULE/`RDATE` 周期值阻止系列平移；界面提示改为单次调课 |
 | Remote code in extension | 本地 bundle；验证器拒绝 eval/new Function/远程 importScripts |
 | 依赖/供应链 | lockfile、npm audit、license audit、Actions Node 24 majors、SHA-256 assets |
 
-## OAuth 模型说明
+## Native sync retirement
 
-Web 是纯静态 GitHub Pages SPA，没有后端。Google 官方说明 Authorization Code Flow 需要后端平台交换/保存 token。本项目因此使用官方 GIS Token Model：
-
-- access token 只在内存
-- 不使用 Client Secret
-- 不保存 refresh token
-- 页面隐藏时撤销
-- 必须获得全部必要 scope，否则拒绝使用
-
-Python Desktop 是 installed app，使用 loopback OAuth；OAuth 库负责 PKCE/state，refresh token 存系统 keyring。
+v0.8.0 removes Google native sync, OAuth token handling and Calendar API clients from both Web and Python. There is no token, refresh token or calendar credential to protect, and the apps issue no calendar-provider requests. Interoperability is limited to standard ICS export, which users import manually into their chosen calendar application.
 
 ## 残余风险
 
 - 真实学校页面/API 变化会导致 Connector 失效。
 - 恶意但结构合法的学校响应仍可能产生错误课程数据；用户必须预览。
-- 未完成真实 Google OAuth/Calendar UI 验收，直接同步功能不能视为 Stable。
+- 第三方日历应用对 ICS 的导入、去重和显示行为不由本项目控制，也未做真实网页端人工验收。
 - 不签名源码包不能证明 Windows 二进制完整性。
-- GitHub Pages 的可用性依赖外部托管和 OAuth Client 配置。
+- GitHub Pages 的可用性依赖外部托管。
 
 ## 范围外
 

@@ -24,7 +24,7 @@ const timetable = await timed("rawCoursesToV2", () =>
   rawCoursesToV2(parsed, {
     sourceKind: "file",
     adapterId: "generic-file",
-    adapterVersion: "0.7.0-rc.2",
+    adapterVersion: "0.8.0",
     title: "压力课表",
     semesterStart: "2026-08-31",
     teachingWeeks: 20,

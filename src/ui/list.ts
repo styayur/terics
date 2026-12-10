@@ -109,7 +109,7 @@ export function renderList(
       const row = el("div", { class: `series${expanded ? " expanded" : ""}` });
       const main = el("button", {
         class: "series-main",
-        attrs: { type: "button", "aria-expanded": expanded, "aria-label": `${series.summary}，${series.occurrences.length} 次` },
+        attrs: { type: "button", "aria-expanded": String(expanded), "aria-label": `${series.summary}，${series.occurrences.length} 次` },
       });
       main.append(
         el("span", { class: `tone-bar ${toneClass(series.occurrences[0]?.groupId)}`, attrs: { "aria-hidden": "true" } }),
@@ -147,7 +147,7 @@ export function renderList(
               .filter(Boolean)
               .join(" "),
             text: `${occurrenceLabel(occurrence)}${occurrence.kind === "cancelled" ? " · 已取消" : occurrence.kind === "rescheduled" ? " · 调课" : ""}`,
-            attrs: { type: "button", "aria-pressed": selected.has(occurrence.key) },
+            attrs: { type: "button", "aria-pressed": String(selected.has(occurrence.key)) },
           });
           chip.addEventListener("click", (event) => handlers.onSelect(occurrence, event));
           chip.addEventListener("dblclick", () => handlers.onOpen(occurrence));

@@ -2,7 +2,7 @@ import { el, dateWithWeekday, formatTimeRange } from "./dom";
 import type { EditFieldSet, CalendarDocument, Occurrence, ProjectionResult } from "../calendar/types";
 
 export interface InspectorHandlers {
-  onSave(fields: EditFieldSet): void;
+  onSave(fields: EditFieldSet, scope: "series" | "instance"): void;
   onDelete(): void;
   onAssignGroup(groupId: string | undefined): void;
   onCreateGroup(): void;
@@ -50,7 +50,7 @@ function singleForm(occurrence: Occurrence, options: InspectorOptions): HTMLElem
   form.append(field("名称", summary), field("地点", location));
   form.append(
     field("教师", teacher, structured ? undefined : "该事件的 DESCRIPTION 不是 terics 结构化格式；为避免覆盖原备注，教师只读。"),
-    field("备注", note, structured ? undefined : "备注同样保持只读。可等待 v0.8.0 的结构化字段能力。"),
+    field("备注", note, structured ? undefined : "备注同样保持只读；可先转换为 terics 结构化事件再编辑。"),
   );
 
   const meta = el("dl", { class: "meta-grid" });
@@ -78,9 +78,29 @@ function singleForm(occurrence: Occurrence, options: InspectorOptions): HTMLElem
   groupField.append(el("span", { class: "field-label", text: "课程组" }), select, newGroup);
   form.append(groupField);
 
+  let scopeSelect: HTMLSelectElement | undefined;
+  if (occurrence.recurring) {
+    const scopeField = el("label", { class: "field" });
+    scopeSelect = el("select", { class: "select-input", attrs: { id: "inspector-scope", "aria-label": "编辑范围" } });
+    scopeSelect.append(
+      el("option", { attrs: { value: "instance" }, text: "仅此次发生" }),
+      el("option", { attrs: { value: "series" }, text: "整个重复系列" }),
+    );
+    scopeField.append(
+      el("span", { class: "field-label", text: "编辑范围" }),
+      scopeSelect,
+      el("span", { class: "field-hint", text: "仅此次会创建 RECURRENCE-ID 例外；整个系列会修改主事件与已有例外。" }),
+    );
+    form.append(scopeField);
+  }
+
   const actions = el("div", { class: "inspector-actions" });
   const save = el("button", { class: "primary-button", text: "保存修改", attrs: { type: "button", id: "inspector-save" } });
-  const remove = el("button", { class: "danger-text-button", text: "删除事件", attrs: { type: "button", id: "inspector-delete" } });
+  const remove = el("button", {
+    class: "danger-text-button",
+    text: occurrence.recurring ? "删除此次发生" : "删除事件",
+    attrs: { type: "button", id: "inspector-delete" },
+  });
   save.addEventListener("click", () => {
     const fields: EditFieldSet = {};
     if (summary.value.trim() && summary.value.trim() !== occurrence.summary) fields.summary = summary.value.trim();
@@ -89,7 +109,7 @@ function singleForm(occurrence: Occurrence, options: InspectorOptions): HTMLElem
       fields.teacher = teacher.value.trim();
     }
     if (structured && note.value.trim() !== (occurrence.note ?? "")) fields.note = note.value.trim();
-    handlers.onSave(fields);
+    handlers.onSave(fields, scopeSelect?.value === "series" ? "series" : "instance");
   });
   remove.addEventListener("click", handlers.onDelete);
   actions.append(save, remove);
@@ -162,7 +182,7 @@ function bulkForm(selected: Occurrence[], options: InspectorOptions): HTMLElemen
     if (location.value.trim()) fields.location = location.value.trim();
     if (teacher.value.trim()) fields.teacher = teacher.value.trim();
     if (note.value.trim()) fields.note = note.value.trim();
-    handlers.onSave(fields);
+    handlers.onSave(fields, "series");
   });
   remove.addEventListener("click", handlers.onDelete);
   actions.append(save, remove);

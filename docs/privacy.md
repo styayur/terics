@@ -2,7 +2,7 @@
 
 ## 本地优先
 
-terics 没有课表后端、账号系统、遥测服务或远程文件存储。Web 文件由浏览器 JavaScript 在当前标签页内解析；v0.7 的工作区保存在本机 IndexedDB，不会上传。
+terics 没有课表后端、账号系统、遥测服务、远程文件存储或第三方日历连接。Web 文件由浏览器 JavaScript 在当前标签页内解析；工作区保存在本机 IndexedDB，不会上传。
 
 ## Web 工作区
 
@@ -32,23 +32,16 @@ terics 没有课表后端、账号系统、遥测服务或远程文件存储。W
 - 记录领取后标记 consumed；当前标签页 sessionStorage 另做短期重放保护。
 - 清除扩展本地数据会删除最后提取和 pending handoff。
 
-## Web Google
+## 已退役的原生日历同步
 
-- 使用 Google Identity Services Token Model。
-- Access token 仅保存在内存。
-- 页面隐藏/关闭时尝试撤销。
-- 不写 localStorage 的 token。
-- 不请求 Gmail、通讯录或邮件。
-- 日历选择只保存 calendar ID/名称到本地 localStorage；不含 token。
-- Calendar API 仅发送到 `www.googleapis.com`。
+v0.8.0 移除了 Google Calendar 原生同步、OAuth 流程与 Calendar API 调用。应用不保存任何日历服务 token，也不向 `www.googleapis.com` 或其它日历服务发起请求。导出的标准 ICS 由用户自行导入所选日历应用；导入行为发生在第三方应用中，受其自身隐私政策约束。
 
 ## Python Desktop
 
 - Playwright 使用独立 profile `%LOCALAPPDATA%\terics\browser-profile`。
 - 不复制日常 Edge/Chrome Cookie 或 profile。
-- Google refresh token 存放在系统 keyring。
-- sync log 只保存时间、calendarId、termId 和计数，不保存课程正文或 token。
-- 可清除浏览器 profile 和 Google 授权。
+- 无 Google OAuth、refresh token、keyring 授权或同步日志。
+- 可清除浏览器 profile。
 
 ## 数据最小化
 
@@ -69,15 +62,15 @@ Schema 校验会拒绝 password、cookie、token、authorization、credential、
 | URL Resolver | 无网络请求 |
 | Extension 提取 | 用户已打开的学校 origin |
 | Extension → Web | 本地 Chrome extension storage；Web 不请求第三方 |
-| Web Google 同步 | Google Identity + Calendar API |
+| Web 导出 ICS | 无网络请求；文件由用户自行导入日历应用 |
 | Python 文件导入 | 无 |
 | Python 浏览器提取 | 用户打开并登录的学校 origin |
-| Python Google 同步 | Google OAuth + Calendar API |
+| Python 导出 ICS | 无网络请求；文件由用户自行导入日历应用 |
 
 ## 用户控制
 
-- 选择离线 ICS/JSON，不使用 Google 同步。
-- 清楚查看目标 calendarId 后再同步/删除。
-- 删除 Calendar 前下载 ICS 备份。
-- 清除扩展数据、Python profile、Google keyring 授权。
+- 使用离线 ICS/JSON；不存在第三方日历同步入口。
+- 清楚查看导出的 `.ics` 后再导入所选日历应用。
+- 导入前保留原始文件或工作区备份。
+- 清除扩展数据与 Python profile。
 - 不把真实课表提交到 Issue/PR/测试 fixture。

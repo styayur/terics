@@ -1,5 +1,40 @@
 # Changelog
 
+## v0.8.0 — 2026-12-10
+
+Cadence stable release. The workbench now covers the full semester editing loop, and native Google Calendar synchronization is retired in favour of exporting standard ICS for import into the user's chosen calendar application.
+
+### Added
+
+- Scoped editing for recurring events: `仅此次发生` creates a `RECURRENCE-ID` exception, `整个重复系列` updates the master and existing exceptions together.
+- Context and selection actions: adjust date/time or shift days, cancel one occurrence (`STATUS:CANCELLED`), create a makeup event with a fresh UID, and delete either one occurrence (`EXDATE` for generated instances) or the whole series.
+- Semester migration that shifts event dates, recurrence rules and exceptions to a new semester start.
+- Editable period schedule (up to 30 periods with overlap validation) used by the week grid and by `按作息重算` for structured events.
+- Original-import recovery per source, with every operation remaining undoable/redoable.
+- Extension popup now auto-detects the current term and presents two primary actions: `下载本学期 ICS` and `在 Web 中打开（一次性 handoff）`; adapter and term overrides sit under advanced options.
+- CodeQL code scanning via GitHub default setup for JavaScript/TypeScript, Python and Actions; automated accessibility Playwright spec and Cadence editing Playwright spec.
+
+### Changed
+
+- **Retired Google native sync** in Web and Python Desktop: removed the sync entry points, OAuth flow, Calendar REST/planner modules, keyring/OAuth dependencies, `VITE_GOOGLE_CLIENT_ID` build parameter and related workflow environment. Standard ICS compatibility, UID/`SEQUENCE`/timezone/recurrence semantics, Schema 2.0 and Extension Handoff are unchanged.
+- Retired-sync tests were removed with this reason: `tests/google/client.test.ts`, `tests/google/planner.test.ts` and `python/tests/test_google_sync.py` only exercised deleted modules. The former Google OAuth e2e case now asserts that every navigation stays local and makes no external request.
+- Version identity is `0.8.0` across Web, extension (`0.8.0.0` numeric), connector runtime, Python metadata and exported `PRODID`.
+- Stable release policy: manual real-environment gates for WHUT login, Google OAuth/Calendar UI, physical devices and screen-reader walkthroughs are no longer release blockers. Cancelled gates are recorded as `OUT_OF_SCOPE`, not `PASS`; the historical WHUT acceptance fact is preserved without being re-labelled as a new regression run.
+
+### Verification
+
+- TypeScript check, Vitest (164 tests), Playwright Chromium (31 tests, including Cadence editing, keyboard/touch simulation and accessibility assertions), production build, pytest (27), Ruff, compileall, cross-language consistency (6 fixtures / 318 events), extension build/package/verify, npm and Python license audits, and dependency security tests pass.
+- Performance/memory run recorded in `docs/acceptance/v0.8.0/perf.json`: cold empty view median 53 ms; sample import apply 82 ms; 3,840-event stress preview 254 ms / apply 377 ms; undo/redo medians 40/36 ms; stress peak JS heap 56.7 MB.
+- Dialog lifecycle regression fixed: closing a dialog and immediately opening a confirmation no longer lets the previous native `close` event erase the new dialog.
+- Recurrence identity is protected by tests for exception materialization, `EXDATE` non-resurrection, series deletion, cancel/makeup identity, time shifting, period recompute, semester migration and source restore.
+
+### Known limitations
+
+- Third-party calendar applications' import UI, deduplication and account synchronization are `NOT_TESTED`; only standard ICS output is verified.
+- Physical mobile devices, virtual keyboards and screen-reader walkthroughs are `NOT_TESTED`; automated coverage uses Chromium touch/viewport simulation and DOM accessibility assertions.
+- Non-weekly recurrence shapes and some `BYDAY` series shifts are explicitly blocked or warned rather than rewritten.
+- No signed EXE, no extension-store package, no OLE `.xls` support.
+
 ## v0.7.0-rc.2 — 2026-12-06
 
 Refinement release candidate for v0.7.0. No new feature scope: the empty state is decluttered, ICS merging is made semantically correct with explicit conflict handling, timezone/WKST safety is enforced, rc.1 workspaces are verified, and import performance is improved by an order of magnitude. Stable remains blocked by the same external Google/WHUT gates.
