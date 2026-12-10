@@ -800,9 +800,19 @@ export function planMakeup(
   };
 }
 
+let makeupUidCounter = 0;
+
 function newMakeupUid(): string {
-  const random = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  return `terics-makeup-${random}@terics.local`;
+  const webCrypto = typeof crypto !== "undefined" ? (crypto as Crypto & { randomUUID?: () => string }) : undefined;
+  if (webCrypto) {
+    if (typeof webCrypto.randomUUID === "function") return `terics-makeup-${webCrypto.randomUUID()}@terics.local`;
+    const bytes = new Uint8Array(16);
+    webCrypto.getRandomValues(bytes);
+    const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `terics-makeup-${token}@terics.local`;
+  }
+  makeupUidCounter += 1;
+  return `terics-makeup-${Date.now().toString(36)}-${makeupUidCounter.toString(36)}@terics.local`;
 }
 
 export function applyMakeup(doc: CalendarDocument, plan: MakeupPlan, now = new Date()): string {
