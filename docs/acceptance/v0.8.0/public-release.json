@@ -1,0 +1,146 @@
+{
+  "release": {
+    "tag": "v0.8.0",
+    "name": "terics v0.8.0 — Cadence",
+    "commit": "33a931de6776e869e887e8a7422e95afe64028bd",
+    "createdAt": "2026-12-10T08:16:16Z",
+    "isDraft": false,
+    "isPrerelease": false,
+    "url": "https://github.com/styayur/terics/releases/tag/v0.8.0"
+  },
+  "tag": {
+    "name": "v0.8.0",
+    "type": "annotated",
+    "object": "634ff463147850ff5743b95903e30b8ab18be776",
+    "target": "33a931de6776e869e887e8a7422e95afe64028bd",
+    "message": "terics v0.8.0 — Cadence"
+  },
+  "workflowRuns": {
+    "ci": {
+      "id": 48502999953,
+      "workflow": "CI",
+      "headSha": "33a931de6776e869e887e8a7422e95afe64028bd",
+      "conclusion": "success"
+    },
+    "codeql": {
+      "id": 48502999840,
+      "workflow": "CodeQL",
+      "headSha": "33a931de6776e869e887e8a7422e95afe64028bd",
+      "conclusion": "success"
+    },
+    "pages": {
+      "id": 48502999875,
+      "workflow": "Deploy GitHub Pages",
+      "headSha": "33a931de6776e869e887e8a7422e95afe64028bd",
+      "conclusion": "success"
+    },
+    "release": {
+      "id": 48503039788,
+      "workflow": "Release",
+      "headSha": "33a931de6776e869e887e8a7422e95afe64028bd",
+      "conclusion": "success"
+    }
+  },
+  "assetsRedownloadedOn": "2026-12-10",
+  "assets": [
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 273,
+      "sha256": "10356902db2c74b914ed3a7adf77e3a586c89407a5e71cdb4cd1b2ddbb3e7b34",
+      "matchesGitHubDigest": true
+    },
+    {
+      "name": "terics-extension-v0.8.0.zip",
+      "size": 104656,
+      "sha256": "59e475c8e44275afef33b51c573d58517f20c2b8d041ff97151f656c1cfdc748",
+      "matchesGitHubDigest": true,
+      "matchesSha256Sums": true
+    },
+    {
+      "name": "terics-python-v0.8.0.zip",
+      "size": 6401696,
+      "sha256": "247b1ec692c6dbe98136c7fac882729c71533ff9969ca8f8072298bf3bccde9b",
+      "matchesGitHubDigest": true,
+      "matchesSha256Sums": true
+    },
+    {
+      "name": "terics-web-v0.8.0.zip",
+      "size": 494362,
+      "sha256": "7ee66f45d39777e658d4e83241e8915a77bd3d8adc76713062dff9a4062e5ecb",
+      "matchesGitHubDigest": true,
+      "matchesSha256Sums": true
+    }
+  ],
+  "pages": {
+    "url": "https://styayur.github.io/terics/",
+    "deploymentRun": 48502999875,
+    "comparedWith": "terics-web-v0.8.0.zip",
+    "byteIdentical": true,
+    "files": [
+      {
+        "path": "index.html",
+        "sha256": "8451a9d651efc5144124eb627df62841fc459ebd7434aa378eec0f2b42f3a56d"
+      },
+      {
+        "path": "assets/index-By8rjxc4.js",
+        "sha256": "93cb8b873bd000976c2c12359f69ffd3bfb0df5795895faf9397a9ea76f80b33"
+      },
+      {
+        "path": "assets/index-By8rjxc4.js.map",
+        "sha256": "07387ab15b9e30732e2f8a544661eb12f3c85c2e6d995797ca1b59b35732c834"
+      },
+      {
+        "path": "assets/index-CPZxt5X6.css",
+        "sha256": "b11a7e0f85ad8dcce876128b7b54623a57098f27178ceb1328598afa0ec376e3"
+      },
+      {
+        "path": "favicon.svg",
+        "sha256": "ac014069fe2885d911a0e6bbaa6f7a30b18152d0fce567991bf7f4533cf0b27c"
+      },
+      {
+        "path": "samples/csv-sample.csv",
+        "sha256": "77a7933fbda47ac0dacc29b09839bff03d70784cf34158d79887a0a852c17911"
+      },
+      {
+        "path": "samples/html-list-sample.xls",
+        "sha256": "1da78be4005be2409df0bc69b12fb62184662b12ca01c55a3fa755f0f415d1ed"
+      },
+      {
+        "path": "samples/terics-example.terics.json",
+        "sha256": "39b10643bb6cb8c055e6297f17aff0360f411bac7068cabdbf9cbf40891dee9f"
+      },
+      {
+        "path": "samples/xlsx-grid-sample.xlsx",
+        "sha256": "c3973df3b9aba7d745569d565b76e18f221f6703eb77c82ee17c9a485a11bf61"
+      }
+    ]
+  },
+  "liveRegression": {
+    "workflow": "Live Pages regression",
+    "run": 48568446744,
+    "event": "workflow_dispatch",
+    "headSha": "90d479d72ed620f1cf9ee679fe341dd75e33f0ff",
+    "result": "PASS",
+    "testsPassed": 31,
+    "testsFailed": 0,
+    "durationSeconds": 32.5,
+    "workers": 2,
+    "url": "https://github.com/styayur/terics/actions/runs/48568446744",
+    "priorAttempt": {
+      "run": 48565861755,
+      "result": "FAIL",
+      "testsPassed": 27,
+      "testsFailed": 4,
+      "cause": "Four import tests assumed a localhost origin and root-absolute handoff URL",
+      "resolution": "PR #34 derived base URLs from the active page; rerun passed"
+    }
+  },
+  "versionIdentity": {
+    "web": "0.8.0",
+    "extensionVersionName": "0.8.0",
+    "extensionNumericVersion": "0.8.0.0",
+    "connectorRuntime": "0.8.0",
+    "pythonMetadata": "0.8.0",
+    "prodId": "0.8.0"
+  }
+}
