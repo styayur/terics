@@ -138,6 +138,6 @@ v0.8.0 新增覆盖：单次 `RECURRENCE-ID` 例外、整系列平移、`EXDATE`
 
 ## CI
 
-`.github/workflows/ci.yml` 在 Linux 上运行 TypeScript、Python、跨语言一致性与 Chromium E2E；Windows runner 运行 Edge 扩展 smoke；`.github/workflows/codeql.yml` 运行 JavaScript/TypeScript 与 Python CodeQL。平台专属测试必须在对应 runner 上执行，Linux Codespace 结果不作为 Windows 原生证据。
+`.github/workflows/ci.yml` 在 Linux 上运行 TypeScript、Python、跨语言一致性与 Chromium E2E；Windows runner 运行 Edge 扩展 smoke；CodeQL 由 GitHub 仓库默认设置（Code Scanning）扫描 JavaScript/TypeScript、Python 与 Actions。平台专属测试必须在对应 runner 上执行，Linux Codespace 结果不作为 Windows 原生证据。
 
 最终 CI 链接、提交 SHA 与 Pages 部署记录在发行说明和交付报告中。

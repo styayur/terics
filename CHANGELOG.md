@@ -12,7 +12,7 @@ Cadence stable release. The workbench now covers the full semester editing loop,
 - Editable period schedule (up to 30 periods with overlap validation) used by the week grid and by `按作息重算` for structured events.
 - Original-import recovery per source, with every operation remaining undoable/redoable.
 - Extension popup now auto-detects the current term and presents two primary actions: `下载本学期 ICS` and `在 Web 中打开（一次性 handoff）`; adapter and term overrides sit under advanced options.
-- CodeQL workflow for JavaScript/TypeScript and Python; automated accessibility Playwright spec and Cadence editing Playwright spec.
+- CodeQL code scanning via GitHub default setup for JavaScript/TypeScript, Python and Actions; automated accessibility Playwright spec and Cadence editing Playwright spec.
 
 ### Changed
 

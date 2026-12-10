@@ -51,7 +51,7 @@ Local release-candidate verification:
 - npm and Python license audits passed; dependency security test passed.
 - Production build passed.
 - Performance/memory recorded in `docs/acceptance/v0.8.0/perf.json`.
-- CodeQL workflow added for JavaScript/TypeScript and Python.
+- CodeQL code scanning provided by GitHub default setup for JavaScript/TypeScript, Python and Actions.
 
 Public release evidence (CI run, tag, release asset hashes, Pages deployment and live browser regression) is recorded in `docs/v0.8.0-acceptance.md`.
 
