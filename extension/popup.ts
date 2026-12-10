@@ -6,6 +6,7 @@ import { buildV2Events } from "../src/v2/events";
 import type { NormalizedTimetableV2 } from "../src/v2/types";
 import { inspectTimetableV2 } from "../src/v2/validate";
 import { createPendingHandoff, HANDOFF_STORAGE_KEY } from "../src/extension/handoff";
+import { detectCurrentTerm } from "./term";
 
 const WEB_APP_URL = "https://styayur.github.io/terics/";
 const STORAGE_KEY = "tericsLastExtraction";
@@ -33,6 +34,7 @@ function byId<T extends HTMLElement>(id: string): T {
 }
 
 const pageLabel = byId<HTMLParagraphElement>("page-label");
+const termHint = byId<HTMLParagraphElement>("term-hint");
 const status = byId<HTMLDivElement>("status");
 const adapterSelect = byId<HTMLSelectElement>("adapter-select");
 const startDate = byId<HTMLInputElement>("start-date");
@@ -68,10 +70,10 @@ let currentEventCount = 0;
 let currentConflictCount = 0;
 let selectedWeek = 1;
 
-function defaultDate(): string {
-  const now = new Date();
-  const month = now.getMonth() + 1;
-  return mondayOfIso(`${now.getFullYear()}-${month >= 7 ? "09-01" : "03-01"}`);
+function termSummary(term: { academicYear?: string; termName?: string; semesterStart?: string }): string {
+  return [term.academicYear, term.termName, term.semesterStart ? `第 1 周 ${term.semesterStart}` : undefined]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function setStatus(kind: "idle" | "working" | "success" | "error", text: string): void {
@@ -254,6 +256,7 @@ async function renderTimetable(timetable: NormalizedTimetableV2, descriptorLabel
     `第 1 周 ${currentTimetable.term.semesterStart}`,
     `${currentTimetable.courses.length} 门 / ${currentTimetable.validation.completeness.meetingCount} 个上课实例`,
   ].join(" · ");
+  termHint.textContent = `当前学期 · ${termSummary(currentTimetable.term)}`;
   renderWeekBoard();
   if (build.issues.some((issue) => issue.severity === "error")) {
     showError(build.issues.filter((issue) => issue.severity === "error").map((issue) => issue.message).join("\n"));
@@ -274,7 +277,7 @@ async function loadActiveTab(): Promise<void> {
 }
 
 function readSemester() {
-  let start = startDate.value || defaultDate();
+  let start = startDate.value || detectCurrentTerm().semesterStart;
   try {
     start = mondayOfIso(start);
     startDate.value = start;
@@ -324,7 +327,7 @@ async function extract(): Promise<void> {
     await chrome.storage.local.set({ [STORAGE_KEY]: currentTimetable });
     setStatus(
       "success",
-      `已提取 · ${response.detection?.adapterId ?? currentTimetable.source.adapterId} · 置信度 ${Math.round((response.detection?.confidence ?? 1) * 100)}%`,
+      `已提取当前学期 · ${response.detection?.adapterId ?? currentTimetable.source.adapterId} · 置信度 ${Math.round((response.detection?.confidence ?? 1) * 100)}%`,
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -366,7 +369,13 @@ async function clearLocalData(): Promise<void> {
 }
 
 async function init(): Promise<void> {
-  startDate.value = defaultDate();
+  const detected = detectCurrentTerm();
+  academicYear.value = detected.academicYear;
+  termCode.value = detected.termCode;
+  termName.value = detected.termName;
+  startDate.value = detected.semesterStart;
+  teachingWeeks.value = String(detected.teachingWeeks);
+  termHint.textContent = `自动识别 · ${detected.academicYear} 学年 · ${detected.season} · 第 1 周 ${detected.semesterStart}`;
   for (const manifest of connectorManifests()) {
     const option = document.createElement("option");
     option.value = manifest.id;

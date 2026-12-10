@@ -1,28 +1,56 @@
 import { resolveTargetComponent } from "./groups";
 import { parseStructuredDescription } from "./project";
-import { bumpSequence, propertyOf, setTextProperty, textValue } from "./values";
+import { excludeOccurrence, materializeOccurrence, refreshSourceStats } from "./time";
+import { bumpSequence, rawValue, setTextProperty, textValue } from "./values";
 import type {
   CalendarDocument,
   DeletionPlan,
   EditFieldSet,
   EditPlan,
   EditTarget,
+  IcsComponent,
   Occurrence,
   ProjectionResult,
 } from "./types";
 
 const FIELD_ORDER: Array<keyof EditFieldSet> = ["summary", "location", "teacher", "note"];
 
-function targetKey(target: EditTarget): string {
-  return `${target.sourceId}\u001f${target.uid}\u001f${target.recurrenceId ?? ""}`;
+export interface EditOptions {
+  scope?: "series" | "instance";
 }
 
-function occurrenceTarget(occurrence: Occurrence): EditTarget {
+function targetKey(target: EditTarget): string {
+  return `${target.sourceId}\u001f${target.uid}\u001f${target.recurrenceId ?? ""}\u001f${target.instanceDate ?? ""}\u001f${target.mode ?? ""}`;
+}
+
+function occurrenceTarget(occurrence: Occurrence, scope: "series" | "instance"): EditTarget {
+  if (scope === "series" && occurrence.recurring) {
+    return { sourceId: occurrence.sourceId, uid: occurrence.uid, mode: "series", series: true };
+  }
+  const instance = scope === "instance" && occurrence.recurring;
   return {
     sourceId: occurrence.sourceId,
     uid: occurrence.uid,
     recurrenceId: occurrence.exception ? occurrence.recurrenceId : undefined,
+    ...(instance && !occurrence.exception && occurrence.instanceDate ? { instanceDate: occurrence.instanceDate } : {}),
+    mode: instance ? "instance" : "series",
   };
+}
+
+function componentsForTarget(doc: CalendarDocument, target: EditTarget): IcsComponent[] {
+  const source = doc.sources.find((candidate) => candidate.id === target.sourceId);
+  if (!source) return [];
+  if (target.series) {
+    return source.calendar.components.filter(
+      (component) => component.name === "VEVENT" && rawValue(component, "UID").trim() === target.uid,
+    );
+  }
+  if (target.mode === "instance" && !target.recurrenceId && target.instanceDate) {
+    const master = resolveTargetComponent(doc, target.sourceId, target.uid);
+    return master ? [master] : [];
+  }
+  const component = resolveTargetComponent(doc, target.sourceId, target.uid, target.recurrenceId);
+  return component ? [component] : [];
 }
 
 export function planEdit(
@@ -30,13 +58,15 @@ export function planEdit(
   projection: ProjectionResult,
   occurrenceKeys: Iterable<string>,
   fields: EditFieldSet,
+  options: EditOptions = {},
 ): EditPlan {
+  const scope = options.scope ?? "series";
   const keys = [...occurrenceKeys];
   const wanted = new Set(keys);
   const selected = projection.occurrences.filter((occurrence) => wanted.has(occurrence.key));
   const targetMap = new Map<string, EditTarget>();
   for (const occurrence of selected) {
-    const target = occurrenceTarget(occurrence);
+    const target = occurrenceTarget(occurrence, scope);
     targetMap.set(targetKey(target), target);
   }
   const targets = [...targetMap.values()];
@@ -45,29 +75,40 @@ export function planEdit(
   const blocked: EditPlan["blocked"] = [];
   const warnings: string[] = [];
   let seriesCount = 0;
+  let eventCount = 0;
   for (const target of targets) {
-    const component = resolveTargetComponent(doc, target.sourceId, target.uid, target.recurrenceId);
-    if (!component) continue;
-    if (propertyOf(component, "RRULE") || propertyOf(component, "RDATE")) seriesCount += 1;
-    const structured = parseStructuredDescription(textValue(component, "DESCRIPTION")).structured;
-    if (!structured) {
-      if (fields.teacher !== undefined && !blocked.some((entry) => entry.field === "teacher")) {
-        blocked.push({ field: "teacher", reason: "该事件的 DESCRIPTION 不是 terics 结构化格式，不覆盖教师信息" });
-      }
-      if (fields.note !== undefined && !blocked.some((entry) => entry.field === "note")) {
-        blocked.push({ field: "note", reason: "该事件的 DESCRIPTION 不是 terics 结构化格式，不覆盖备注信息" });
+    const components = componentsForTarget(doc, target);
+    if (components.length === 0) continue;
+    eventCount += components.length;
+    if (scope === "series" && target.series) seriesCount += 1;
+    for (const component of components) {
+      const structured = parseStructuredDescription(textValue(component, "DESCRIPTION")).structured;
+      if (!structured) {
+        if (fields.teacher !== undefined && !blocked.some((entry) => entry.field === "teacher")) {
+          blocked.push({ field: "teacher", reason: "该事件的 DESCRIPTION 不是 terics 结构化格式，不覆盖教师信息" });
+        }
+        if (fields.note !== undefined && !blocked.some((entry) => entry.field === "note")) {
+          blocked.push({ field: "note", reason: "该事件的 DESCRIPTION 不是 terics 结构化格式，不覆盖备注信息" });
+        }
       }
     }
   }
-  if (selected.some((occurrence) => occurrence.generated || occurrence.exception)) {
-    warnings.push("选择中包含重复系列的发生实例；保存时将修改整个系列（单次实例编辑计划于 v0.8.0）");
+  if (scope === "series" && selected.some((occurrence) => occurrence.generated || occurrence.exception)) {
+    warnings.push("选择中包含重复系列的发生实例；保存时将修改整个系列。如需只改一次，请选择「仅此一次」。");
+  }
+  if (scope === "instance" && selected.some((occurrence) => occurrence.recurring)) {
+    warnings.push("将只修改选中的单次发生实例，并创建 RECURRENCE-ID 例外；系列中的其他实例保持不变。");
+  }
+  if (scope === "instance" && selected.some((occurrence) => occurrence.recurring && !occurrence.instanceDate)) {
+    blocked.push({ field: "summary", reason: "选中实例缺少可识别的系列日期，无法安全编辑" });
   }
   if (fields.summary !== undefined && !fields.summary.trim()) throw new Error("课程名称不能为空");
   return {
+    scope,
     targets,
     occurrenceKeys: keys,
     seriesCount,
-    eventCount: targets.length,
+    eventCount,
     fields: providedFields,
     blocked,
     warnings,
@@ -92,11 +133,20 @@ function replaceDescriptionField(description: string, field: "teacher" | "note",
 
 export function applyEdit(doc: CalendarDocument, plan: EditPlan, fields: EditFieldSet, now = new Date()): number {
   if (plan.blocked.length > 0) throw new Error(plan.blocked[0]!.reason);
-  const resolved = plan.targets.map((target) => {
-    const component = resolveTargetComponent(doc, target.sourceId, target.uid, target.recurrenceId);
+  const resolved: Array<{ target: EditTarget; component: IcsComponent }> = [];
+  for (const target of plan.targets) {
+    if (target.series) {
+      for (const component of componentsForTarget(doc, target)) resolved.push({ target, component });
+      continue;
+    }
+    const component =
+      target.mode === "instance" && !target.recurrenceId && target.instanceDate
+        ? materializeOccurrence(doc, target.sourceId, target.uid, target.instanceDate)
+        : resolveTargetComponent(doc, target.sourceId, target.uid, target.recurrenceId);
     if (!component) throw new Error(`找不到事件 ${target.uid}，编辑已取消`);
-    return { target, component };
-  });
+    resolved.push({ target, component });
+  }
+  if (resolved.length === 0) throw new Error("找不到要修改的事件，编辑已取消");
   for (const { target, component } of resolved) {
     if (fields.teacher !== undefined || fields.note !== undefined) {
       if (!parseStructuredDescription(textValue(component, "DESCRIPTION")).structured) {
@@ -122,14 +172,55 @@ export function applyEdit(doc: CalendarDocument, plan: EditPlan, fields: EditFie
   return resolved.length;
 }
 
-export function planDeletion(doc: CalendarDocument, projection: ProjectionResult, occurrenceKeys: Iterable<string>): DeletionPlan {
+export interface DeletionOptions {
+  scope?: "instance" | "series";
+}
+
+export function planDeletion(
+  doc: CalendarDocument,
+  projection: ProjectionResult,
+  occurrenceKeys: Iterable<string>,
+  options: DeletionOptions = {},
+): DeletionPlan {
+  const scope = options.scope ?? "instance";
   const keys = [...occurrenceKeys];
   const wanted = new Set(keys);
   const selected = projection.occurrences.filter((occurrence) => wanted.has(occurrence.key));
-  const targetMap = new Map<string, EditTarget>();
+  const operations: DeletionPlan["operations"] = [];
+  const targets: EditTarget[] = [];
+  const seen = new Set<string>();
+  let excludedCount = 0;
   for (const occurrence of selected) {
-    const target = occurrenceTarget(occurrence);
-    targetMap.set(targetKey(target), target);
+    if (scope === "series") {
+      const key = `series\u001f${occurrence.sourceId}\u001f${occurrence.uid}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      operations.push({ type: "remove", sourceId: occurrence.sourceId, uid: occurrence.uid });
+      targets.push({ sourceId: occurrence.sourceId, uid: occurrence.uid, mode: "series" });
+      continue;
+    }
+    if (occurrence.recurring && occurrence.instanceDate) {
+      const instanceKey = `exclude\u001f${occurrence.sourceId}\u001f${occurrence.uid}\u001f${occurrence.instanceDate}`;
+      if (!seen.has(instanceKey)) {
+        seen.add(instanceKey);
+        operations.push({ type: "exclude", sourceId: occurrence.sourceId, uid: occurrence.uid, instanceDate: occurrence.instanceDate });
+        targets.push({ sourceId: occurrence.sourceId, uid: occurrence.uid, instanceDate: occurrence.instanceDate, mode: "instance" });
+        excludedCount += 1;
+      }
+      if (occurrence.exception && occurrence.recurrenceId) {
+        const removeKey = `remove\u001f${occurrence.sourceId}\u001f${occurrence.uid}\u001f${occurrence.recurrenceId}`;
+        if (!seen.has(removeKey)) {
+          seen.add(removeKey);
+          operations.push({ type: "remove", sourceId: occurrence.sourceId, uid: occurrence.uid, recurrenceId: occurrence.recurrenceId });
+        }
+      }
+      continue;
+    }
+    const key = `remove\u001f${occurrence.sourceId}\u001f${occurrence.uid}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    operations.push({ type: "remove", sourceId: occurrence.sourceId, uid: occurrence.uid });
+    targets.push({ sourceId: occurrence.sourceId, uid: occurrence.uid, mode: "instance" });
   }
   const groupIds = new Set(selected.map((occurrence) => occurrence.groupId).filter((value): value is string => Boolean(value)));
   const groupTitles = [...groupIds]
@@ -137,30 +228,40 @@ export function planDeletion(doc: CalendarDocument, projection: ProjectionResult
     .filter((title): title is string => Boolean(title));
   const dates = selected.map((occurrence) => occurrence.start.date).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
   return {
-    targets: [...targetMap.values()],
+    scope,
+    targets,
+    operations,
     occurrenceKeys: keys,
-    eventCount: targetMap.size,
+    eventCount: operations.length,
+    excludedCount,
     groupTitles,
     dateRange: dates.length > 0 ? { from: dates[0]!, to: dates[dates.length - 1]! } : null,
   };
 }
 
 export function applyDeletion(doc: CalendarDocument, plan: DeletionPlan): number {
-  let removed = 0;
-  for (const target of plan.targets) {
-    const source = doc.sources.find((entry) => entry.id === target.sourceId);
+  let applied = 0;
+  const touched = new Set<string>();
+  for (const operation of plan.operations) {
+    const source = doc.sources.find((entry) => entry.id === operation.sourceId);
     if (!source) continue;
+    if (operation.type === "exclude") {
+      if (excludeOccurrence(doc, operation.sourceId, operation.uid, operation.instanceDate)) applied += 1;
+      touched.add(source.id);
+      continue;
+    }
     const before = source.calendar.components.length;
-    source.calendar.components = source.calendar.components.filter(
-      (component) =>
-        !(
-          component.name === "VEVENT" &&
-          textValue(component, "UID").trim() === target.uid &&
-          (component.properties.find((property) => property.name === "RECURRENCE-ID")?.value.trim() ?? "") ===
-            (target.recurrenceId ?? "")
-        ),
-    );
-    removed += before - source.calendar.components.length;
+    source.calendar.components = source.calendar.components.filter((component) => {
+      if (component.name !== "VEVENT" || textValue(component, "UID").trim() !== operation.uid) return true;
+      if (operation.recurrenceId === undefined) return false;
+      return (component.properties.find((property) => property.name === "RECURRENCE-ID")?.value.trim() ?? "") !== operation.recurrenceId;
+    });
+    applied += before - source.calendar.components.length;
+    touched.add(source.id);
   }
-  return removed;
+  for (const sourceId of touched) {
+    const source = doc.sources.find((entry) => entry.id === sourceId);
+    if (source) refreshSourceStats(source);
+  }
+  return applied;
 }

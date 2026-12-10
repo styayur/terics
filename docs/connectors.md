@@ -1,6 +1,6 @@
 # SIS Connectors
 
-terics v0.7.0-rc.2 keeps the Connector SDK, URL Resolver, Connector Registry and school profiles from v0.6; they are available on demand from the workbench menu. A vendor adapter implements protocol behavior; a school profile supplies exact domains, entry URL, platform variant, status and capabilities.
+terics v0.8.0 keeps the Connector SDK, URL Resolver, Connector Registry and school profiles from v0.6; they are available on demand from the workbench menu. A vendor adapter implements protocol behavior; a school profile supplies exact domains, entry URL, platform variant, status and capabilities.
 
 ## Adapter inventory
 

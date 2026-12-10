@@ -11,9 +11,7 @@ terics processes potentially sensitive timetable data and optional authenticated
 - SIS requests are same-origin, read-only and user-triggered.
 - HTML/XLSX parsing is local; file size is capped at 10 MiB.
 - `.terics.json` rejects password/Cookie/Token/Session/CSRF fields.
-- Web Google access tokens are memory-only.
-- Python Google refresh tokens use the OS keyring.
-- Calendar deletion requires complete data, a managed-event filter, and explicit confirmation.
+- The apps do not connect to Google Calendar or any third-party calendar API, and ship no OAuth client or token flow.
 - No background synchronization or monitoring is implemented.
 
 ## Reporting
@@ -22,10 +20,10 @@ Use GitHub's private security advisory flow:
 
 <https://github.com/styayur/terics/security/advisories/new>
 
-Do not submit real timetables, student identifiers, cookies, tokens, OAuth client secrets or authenticated page captures in a public issue.
+Do not submit real timetables, student identifiers, cookies, tokens, credentials or authenticated page captures in a public issue.
 
 ## Scope
 
-Security fixes target the latest release, including prereleases. The current candidate is `v0.7.0-rc.2`.
+Security fixes target the latest release. The current stable release is `v0.8.0`.
 
 See [docs/threat-model.md](docs/threat-model.md) and [docs/privacy.md](docs/privacy.md).

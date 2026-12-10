@@ -1,9 +1,9 @@
 {
   "name": "terics",
-  "version": "0.7.0-rc.2",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
-  "description": "Local-first university timetable bridge for Chinese SIS platforms, ICS and Google Calendar",
+  "description": "Local-first university timetable workbench for Chinese SIS platforms and standard ICS",
   "license": "MIT",
   "repository": {
     "type": "git",

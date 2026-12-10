@@ -109,8 +109,10 @@ function usageTab(): HTMLElement {
         "点击事件选中，再次点击或从右键菜单打开详情与编辑。",
         "支持修改标题、地点、教师与备注；批量选择后统一编辑。",
         "课程组用于整理课程，但不会仅凭名称自动合并外部 ICS 的事件。",
-        "重复系列默认按整体系列修改；复杂单次例外编辑计划在 v0.8.0。",
-        "撤销与重做覆盖导入、编辑、分组和删除；历史最多 40 步。",
+        "重复系列可选「仅此次发生」创建 RECURRENCE-ID 例外，或「整个系列」修改主事件。",
+        "右键菜单支持调整时间、取消本次、安排补课与删除整个系列；工具栏可批量平移日期。",
+        "学期设置中可编辑作息制度，并按作息把结构化事件重算为节次时间；「更多」菜单提供学期迁移与恢复导入原始数据。",
+        "撤销与重做覆盖导入、编辑、分组、时间调整与删除；历史最多 40 步。",
       ]),
     ]),
     section("快捷键", [
@@ -128,7 +130,7 @@ function usageTab(): HTMLElement {
         "时区定义冲突时会阻止导出，并要求你明确选择保留第一份定义或分别导出各来源。",
         "工作区 JSON 可整体保存并在之后打开恢复，包含原始备份与课程组。",
         "文件不上传、不要求账号、不发送遥测，也不加载外部字体或图标。",
-        "Google Calendar 同步完全可选，需要你主动授权并预览确认。",
+        "terics 不直接连接 Google Calendar 或其他第三方日历。导出的标准 ICS 可由你在所选日历应用中手动导入。",
       ]),
     ]),
   );
@@ -143,8 +145,8 @@ function aboutTab(): HTMLElement {
   });
   container.append(
     el("div", { class: "info-product" }, [
-      el("p", { class: "info-product-name", text: "terics · Syllabus / Refinement" }),
-      el("p", { class: "info-version", text: `v${APP_VERSION} · 候选版（Release Candidate）` }),
+      el("p", { class: "info-product-name", text: "terics · Cadence" }),
+      el("p", { class: "info-version", text: `v${APP_VERSION} · 稳定版` }),
     ]),
     section("关于", [
       el("p", {
@@ -168,10 +170,10 @@ function aboutTab(): HTMLElement {
     ]),
     section("外部依赖与边界", [
       bulletList([
-        "Google OAuth 与 Google Calendar 写入需要你主动连接；未连接时不会发起网络请求。",
+        "不包含 Google 原生同步、OAuth 或任何第三方日历网络请求。",
         "真实教务系统登录属于外部条件，Web 端不读取 Cookie 或密码。",
         "本版本不包含账号系统、遥测、第三方分析 SDK、远程课表存储或外部字体 / 图标请求。",
-        "当前为 v0.7.0 的候选版；稳定发行仍需完成稳定门禁。",
+        "模拟设备、触屏与辅助技术的自动化检查不等同于真实设备或人工验收。",
       ]),
     ]),
   );

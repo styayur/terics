@@ -64,6 +64,8 @@ function kindOf(master: IcsComponent, exception: IcsComponent | undefined, start
   const marker = (exception ?? master) && rawValue(exception ?? master, "X-TERICS-EVENT-KIND").trim().toUpperCase();
   if (marker === "CANCELLED" || statusOf(exception ?? master) === "CANCELLED") return "cancelled";
   if (marker === "MAKEUP") return "makeup";
+  if (marker === "RESCHEDULED") return "rescheduled";
+  if (marker === "CHANGED") return "changed";
   if (!exception) return "normal";
   if (instance && startDate && instance.slice(0, 10) !== startDate.replace(/-/g, "")) return "rescheduled";
   return "changed";
@@ -186,6 +188,7 @@ export function projectDocument(doc: CalendarDocument): ProjectionResult {
           generated,
           exception,
           recurring,
+          instanceDate: recurring && instanceDateValue ? instanceDateValue : undefined,
           kind: cancellation ? "cancelled" : overrideKind ?? kindOf(master, exception ? component : undefined, start.date, instanceDateValue),
           allDay: start.allDay,
           structured: structured.structured,

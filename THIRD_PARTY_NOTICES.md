@@ -18,9 +18,6 @@ terics is MIT licensed. This file records third-party dependencies and redistrib
 | `beautifulsoup4` | MIT | HTML parsing |
 | `openpyxl` | MIT | XLSX parsing |
 | `playwright` | Apache-2.0 | Dedicated manual-login browser |
-| `google-auth-oauthlib` | Apache-2.0 | Desktop OAuth installed-app flow |
-| `google-api-python-client` | Apache-2.0 | Google Calendar API |
-| `keyring` | MIT | OS credential storage |
 
 ## Build and test dependencies
 

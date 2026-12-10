@@ -120,7 +120,7 @@ test.describe("safety and external services", () => {
     expect(errors).toEqual([]);
   });
 
-  test("shows Google sync as unavailable without OAuth and keeps URLs local", async ({ page }) => {
+  test("retires Google native sync and keeps every navigation local", async ({ page }) => {
     const errors = trackErrors(page);
     const externalRequests: string[] = [];
     page.on("request", (request) => {
@@ -128,47 +128,16 @@ test.describe("safety and external services", () => {
     });
     await gotoApp(page);
     await expectEmptyStateText(page);
-
-    const icsOnly = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//Terics tests//EN",
-      "BEGIN:VEVENT",
-      "UID:guard-check@terics.test",
-      "DTSTAMP:20260901T000000Z",
-      "DTSTART:20260907T080000Z",
-      "DTEND:20260907T090000Z",
-      "SUMMARY:单次事件",
-      "END:VEVENT",
-      "END:VCALENDAR",
-      "",
-    ].join("\r\n");
-    await setFiles(page, { name: "guard-check.ics", mimeType: "text/calendar", buffer: Buffer.from(icsOnly) });
-    await confirmImport(page);
-
-    await page.click("#menu-button");
-    await page.click("#menu-google");
-    await expect(page.locator("#toast")).toContainText("请先导入 CSV/HTML/XLSX");
-
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          const request = indexedDB.deleteDatabase("terics-workbench");
-          request.onsuccess = () => resolve();
-          request.onerror = () => reject(request.error);
-        }),
-    );
-    await page.reload({ waitUntil: "networkidle" });
-    await expectEmptyStateText(page);
+    expect(await page.locator("#menu-google").count()).toBe(0);
 
     await importSample(page);
-    await openMenu(page, "#menu-google");
-    await expect(page.locator("#dialog-root")).toContainText("OAuth 未配置");
-    await expect(page.locator("#dialog-root")).toContainText("VITE_GOOGLE_CLIENT_ID");
-    await expect(page.getByRole("button", { name: "连接 Google" })).toBeDisabled();
-    await expect(page.locator("#google-source")).toBeVisible();
+    await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
+    await expect(page.locator("#app-menu")).not.toContainText(/Google|OAuth|同步/);
+    await expect(page.locator("#menu-migrate")).toBeVisible();
+    await expect(page.locator("#menu-recompute")).toBeVisible();
+    await expect(page.locator("#menu-restore")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator("#dialog-root")).toBeHidden();
 
     await openMenu(page, "#menu-url");
     const urlInput = page.locator("#url-input");

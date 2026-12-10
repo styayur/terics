@@ -50,15 +50,13 @@ jobs:
       - run: python scripts/audit_python_licenses.py
       - run: npm run test:consistency
       - run: npm run build
-        env:
-          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - name: Package assets
         shell: bash
         run: |
           set -euo pipefail
           ASSET_VERSION="${TAG}"
           mkdir -p release/terics-python-${ASSET_VERSION}
-          cp -a main.pyw requirements.txt requirements-dev.txt .env.example README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md .interface-design python schema spec fixtures docs release/terics-python-${ASSET_VERSION}/
+          cp -a main.pyw requirements.txt requirements-dev.txt README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md .interface-design python schema spec fixtures docs release/terics-python-${ASSET_VERSION}/
           rm -rf release/terics-python-${ASSET_VERSION}/docs/jounal release/terics-python-${ASSET_VERSION}/docs/journal
           find release/terics-python-${ASSET_VERSION} -type d \( -name __pycache__ -o -name .pytest_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
           find release/terics-python-${ASSET_VERSION} -type f \( -name '.env' -o -name '.env.*' \) -delete

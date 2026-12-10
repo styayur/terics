@@ -1,4 +1,5 @@
 import { mondayOfIso } from "../core/dates";
+import { DEFAULT_PERIODS } from "../core/types";
 import { decodeGroupDefinition, groupMembershipValue, setGroupMembership } from "./serialize";
 import { findProperty, parseIcsCalendar, propertyValues } from "./parse";
 import { eventUid, propertyOf, rawValue, recurrenceIdOf, setRawProperty, textValue } from "./values";
@@ -25,6 +26,7 @@ export function defaultSettings(): DocumentSettings {
     teachingWeeks: 20,
     timezone: "Asia/Shanghai",
     alarmMinutes: 10,
+    periods: DEFAULT_PERIODS.map((period) => ({ ...period })),
   };
 }
 
@@ -201,6 +203,9 @@ export function removeSource(doc: CalendarDocument, sourceId: string): boolean {
 
 export function updateSettings(doc: CalendarDocument, patch: Partial<DocumentSettings>): void {
   doc.settings = { ...doc.settings, ...patch };
+  if (!doc.settings.periods || doc.settings.periods.length === 0) {
+    doc.settings.periods = DEFAULT_PERIODS.map((period) => ({ ...period }));
+  }
   doc.revision += 1;
 }
 

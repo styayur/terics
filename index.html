@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: https://www.googleapis.com; frame-src https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="theme-color" content="#f8faf6" />
     <meta
@@ -24,7 +24,7 @@
           <circle cx="18.5" cy="12" r="2.5" />
         </svg>
         <span class="brand-name">terics</span>
-        <span class="visually-hidden" id="version-label">v0.7.0-rc.2</span>
+        <span class="visually-hidden" id="version-label">v0.8.0</span>
       </a>
       <span class="appbar-status" id="save-state" role="status" aria-live="polite"></span>
       <div class="appbar-actions">
@@ -53,15 +53,17 @@
         <button type="button" role="menuitem" id="menu-export-selected" disabled>导出选中事件 .ics</button>
         <hr />
         <button type="button" role="menuitem" id="menu-settings">学期、作息与数据源…</button>
+        <button type="button" role="menuitem" id="menu-migrate">学期迁移…</button>
+        <button type="button" role="menuitem" id="menu-recompute">按作息重算课程时间…</button>
+        <button type="button" role="menuitem" id="menu-restore">恢复导入原始数据…</button>
         <button type="button" role="menuitem" id="menu-week-info" hidden>本周概览…</button>
         <button type="button" role="menuitem" id="menu-url">识别教务网址…</button>
-        <button type="button" role="menuitem" id="menu-google">Google Calendar 同步…</button>
         <hr />
         <button type="button" role="menuitem" id="menu-sample">载入示例课表</button>
       </div>
     </header>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <section class="empty-view" id="empty-view" aria-labelledby="empty-title">
         <h1 id="empty-title" class="visually-hidden">导入课表</h1>
         <button
@@ -127,6 +129,7 @@
         <div class="selection-bar" id="selection-bar" hidden role="region" aria-label="选中事件操作">
           <span class="selection-count" id="selection-count">0 个事件</span>
           <button type="button" class="quiet-button" id="selection-edit">编辑</button>
+          <button type="button" class="quiet-button" id="selection-time">调整时间</button>
           <button type="button" class="quiet-button" id="selection-group">分组</button>
           <button type="button" class="quiet-button" id="selection-export">导出选中</button>
           <button type="button" class="danger-text-button" id="selection-delete">删除</button>

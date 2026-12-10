@@ -1,20 +1,17 @@
 from __future__ import annotations
 
 import copy
-import json
 import tkinter as tk
 from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
-from tkinter import filedialog, messagebox, simpledialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from .connectors.browser import ConnectorBrowserWorker
 from .connectors.registry import SchoolProfile, list_schools
 from .course import build_events
 from .dates import monday_of_iso
 from .errors import TericsParseError
-from .google.auth import GoogleOAuthNotConfiguredError, authenticate, clear_google_credentials, oauth_configured
-from .google.calendar_sync import GoogleApiCalendarClient, execute_sync_plan, plan_google_sync
 from .ics import generate_ics, generate_ics_v2, suggested_file_name, suggested_ics_v2_file_name
 from .models import (
     APP_VERSION,
@@ -65,7 +62,6 @@ class TericsApp:
         self.build: BuildResult | None = None
         self.browser_worker: ConnectorBrowserWorker | None = None
         self.school_profiles: dict[str, SchoolProfile] = {}
-        self.google_last_result = "未同步"
         self.selected_week = 1
         self.week_button_map: dict[int, tk.Button] = {}
 
@@ -640,38 +636,10 @@ class TericsApp:
         self.export_state = tk.Label(panel, text="等待有效课表", bg=INK, fg="#909788", font=("Cascadia Mono", 7), anchor="w")
         self.export_state.pack(fill="x", padx=20, pady=(6, 8))
 
-        self.google_sync_button = tk.Button(
-            panel,
-            text="Google Calendar 增量同步…",
-            command=self.sync_google_calendar,
-            bg="#1B1E19",
-            fg=PAPER,
-            activebackground="#252A22",
-            activeforeground=PAPER,
-            font=("Segoe UI", 8, "bold"),
-            relief="flat",
-            pady=8,
-            cursor="hand2",
-        )
-        self.google_sync_button.pack(fill="x", padx=20)
-        self.google_clear_button = tk.Button(
-            panel,
-            text="清除 Google 授权",
-            command=self.clear_google_auth,
-            bg=INK,
-            fg="#8D9486",
-            activebackground=INK,
-            activeforeground=PAPER,
-            font=("Segoe UI", 7),
-            relief="flat",
-            cursor="hand2",
-        )
-        self.google_clear_button.pack(fill="x", padx=20, pady=(4, 6))
-
         guide = tk.Frame(panel, bg=INK)
-        guide.pack(fill="x", padx=20, pady=(8, 0))
-        tk.Label(guide, text="GOOGLE CALENDAR 导入", bg=INK, fg="#B8BDAF", font=("Cascadia Mono", 7), anchor="w").pack(fill="x")
-        for number, text in [("01", "打开 Google Calendar 设置"), ("02", "选择“导入和导出”"), ("03", "上传本程序生成的 .ics"), ("04", "选择目标日历并导入")]:
+        guide.pack(fill="x", padx=20, pady=(10, 0))
+        tk.Label(guide, text="导入你选择的日历", bg=INK, fg="#B8BDAF", font=("Cascadia Mono", 7), anchor="w").pack(fill="x")
+        for number, text in [("01", "生成标准 .ics 文件"), ("02", "打开你使用的日历应用"), ("03", "选择“导入”或“添加日历”"), ("04", "上传 .ics 并确认")]:
             row = tk.Frame(guide, bg=INK)
             row.pack(fill="x", pady=2)
             tk.Label(row, text=number, bg=INK, fg=ACCENT, font=("Cascadia Mono", 7)).pack(side="left")
@@ -681,7 +649,7 @@ class TericsApp:
         notice.pack(fill="x", padx=20, pady=(14, 0))
         tk.Label(notice, text="VERIFICATION NOTE", bg="#1B1E19", fg="#E6AD56", font=("Cascadia Mono", 7), anchor="w").pack(fill="x", padx=9, pady=(7, 1))
         tk.Label(
-            notice, text="格式与 RFC 5545 已自动化验证；Google Calendar 实际导入需人工账号环境，当前未声称实测。",
+            notice, text="terics 不直接连接第三方日历。ICS 格式已自动化验证；各日历应用的实际导入表现由对应应用决定。",
             bg="#1B1E19", fg="#969C8F", font=("Segoe UI", 8), justify="left", wraplength=245, anchor="w",
         ).pack(fill="x", padx=9, pady=(0, 7))
 
@@ -1121,141 +1089,6 @@ class TericsApp:
         self.export_first_label.configure(text=build.events[0].date if build.events else "—")
         self.export_last_label.configure(text=build.events[-1].date if build.events else "—")
 
-    def sync_google_calendar(self) -> None:
-        if self.timetable_v2 is None:
-            messagebox.showinfo(
-                "需要 terics v2 数据",
-                "请先导入扩展生成的 .terics.json，或通过“直连教务”提取；旧版 CSV/HTML/XLSX 请先在 Web 端转换或导出 ICS。",
-                parent=self.root,
-            )
-            return
-        if not oauth_configured():
-            messagebox.showinfo(
-                "Google OAuth 未配置",
-                "请设置 TERICS_GOOGLE_CLIENT_ID / TERICS_GOOGLE_CLIENT_SECRET，"
-                "或设置 TERICS_GOOGLE_CLIENT_CONFIG 指向 Desktop OAuth JSON。\n\n"
-                "授权令牌保存在系统凭据库，不写入普通配置文件。离线 ICS 不受影响。",
-                parent=self.root,
-            )
-            return
-        try:
-            self.config = self._read_config()
-            self._apply_v2_settings()
-            credentials = authenticate()
-            from googleapiclient.discovery import build as google_build
-
-            service = google_build("calendar", "v3", credentials=credentials, cache_discovery=False)
-            client = GoogleApiCalendarClient(service)
-            calendars = client.list_calendars()
-            if not any(str(item.get("id", "")) == "primary" for item in calendars):
-                calendars.insert(0, {"id": "primary", "summary": "主日历（primary）"})
-            if not calendars:
-                if not messagebox.askyesno(
-                    "创建独立 terics 日历",
-                    "未找到 terics 专用日历。是否创建新的 Google 日历？\n\n不会修改其他应用创建的事件。",
-                    parent=self.root,
-                ):
-                    return
-                calendars = [client.create_calendar(f"terics / {self.config.title}")]
-            if len(calendars) == 1:
-                selected = calendars[0]
-            else:
-                choices = "\n".join(f"{index + 1}. {item.get('summary', 'terics')}" for index, item in enumerate(calendars))
-                selected_index = simpledialog.askinteger(
-                    "选择 terics 日历",
-                    f"请选择目标日历：\n\n{choices}",
-                    minvalue=1,
-                    maxvalue=len(calendars),
-                    parent=self.root,
-                )
-                if selected_index is None:
-                    return
-                selected = calendars[selected_index - 1]
-            calendar_id = str(selected["id"])
-            existing = client.list_managed_events(calendar_id, str(self.timetable_v2["term"]["termId"]))  # type: ignore[index]
-            plan = plan_google_sync(self.timetable_v2, existing, calendar_id)
-            if plan.blocked:
-                messagebox.showerror(
-                    "同步已阻止",
-                    "\n".join(plan.warnings) or "数据完整性检查失败，禁止同步。",
-                    parent=self.root,
-                )
-                return
-            preview = (
-                f"目标：{selected.get('summary', calendar_id)}\n"
-                f"新建：{len(plan.creates)}\n更新：{len(plan.updates)}\n跳过：{len(plan.skips)}\n"
-                f"冲突：{len(plan.conflicts)}\n"
-                f"删除候选：{len(plan.deletes)}"
-            )
-            if plan.warnings:
-                preview += "\n\n提示：\n" + "\n".join(plan.warnings)
-            if plan.deletes:
-                preview += "\n\n删除候选只会影响带 terics_source=terics 且学期匹配的事件。"
-            if not messagebox.askyesno("确认执行增量同步", preview, parent=self.root):
-                return
-            confirm_deletes = bool(plan.deletes) and messagebox.askyesno(
-                "最终确认删除",
-                f"即将删除 {len(plan.deletes)} 个旧 terics 事件。此操作需要你明确确认。继续吗？",
-                parent=self.root,
-            )
-            result = execute_sync_plan(
-                plan,
-                client.insert_event,
-                client.patch_event,
-                client.delete_event,
-                confirm_deletes,
-            )
-        except GoogleOAuthNotConfiguredError as exc:
-            messagebox.showerror("Google OAuth 未配置", str(exc), parent=self.root)
-            return
-        except Exception as exc:  # noqa: BLE001 - show OAuth/API failure
-            messagebox.showerror("Google Calendar 同步失败", str(exc), parent=self.root)
-            return
-        self.google_last_result = (
-            f"{date.today().isoformat()} · 新建 {result.created} · 更新 {result.updated} · "
-            f"跳过 {result.skipped} · 冲突 {result.conflicted} · 删除 {result.deleted}"
-        )
-        self.export_state.configure(text=self.google_last_result)
-        log_path = Path.home() / ".terics" / "sync-log.jsonl"
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        with log_path.open("a", encoding="utf-8") as log:
-            log.write(
-                json.dumps(
-                    {
-                        "at": date.today().isoformat(),
-                        "calendarId": calendar_id,
-                        "termId": plan.term_id,
-                        "created": result.created,
-                        "updated": result.updated,
-                        "skipped": result.skipped,
-                        "conflicted": result.conflicted,
-                        "deleted": result.deleted,
-                        "errors": result.errors,
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
-        summary = self.google_last_result
-        if result.errors:
-            summary += "\n\n部分错误：\n" + "\n".join(result.errors[:5])
-        messagebox.showinfo("Google Calendar 同步完成", summary, parent=self.root)
-
-    def clear_google_auth(self) -> None:
-        if not messagebox.askyesno(
-            "清除 Google 授权",
-            "将从系统凭据库删除 terics 保存的 Google OAuth Refresh Token。\n不会删除 Google 日历事件。继续吗？",
-            parent=self.root,
-        ):
-            return
-        try:
-            clear_google_credentials()
-        except Exception as exc:  # noqa: BLE001 - keyring backend failure
-            messagebox.showerror("清除失败", str(exc), parent=self.root)
-            return
-        self.export_state.configure(text="Google 授权已清除")
-        messagebox.showinfo("terics", "Google 授权已从系统凭据库清除。", parent=self.root)
-
     def export_ics(self) -> None:
         if (self.parsed is None and self.timetable_v2 is None) or self.build is None or not self.build.events:
             return
@@ -1294,7 +1127,7 @@ class TericsApp:
         messagebox.showinfo(
             "ICS 已生成",
             f"已写入 {event_count} 个事件：\n{target}\n\n"
-            "请在 Google Calendar 中通过“设置 → 导入和导出”手动导入。",
+            "请在所选日历应用中使用“导入”功能添加该 .ics 文件。",
             parent=self.root,
         )
 

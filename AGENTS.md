@@ -2,7 +2,7 @@
 
 ## Project Intent
 
-Local-first university timetable to Google Calendar compatible ICS converter
+Local-first university timetable to standard ICS converter with a Web workbench, browser extension and Python desktop app
 
 This is a public repository in the `styayur` portfolio. Read `README.md`, release notes and verification documents before changing behavior.
 

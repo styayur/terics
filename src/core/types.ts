@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.7.0-rc.2";
+export const APP_VERSION = "0.8.0";
 export const TIMEZONE = "Asia/Shanghai" as const;
 export const DEFAULT_MAX_WEEK = 30;
 

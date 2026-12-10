@@ -1,6 +1,7 @@
 import { button, el } from "./dom";
 
 let toastTimer: number | undefined;
+let dialogGeneration = 0;
 
 export function showToast(message: string, kind: "info" | "error" = "info"): void {
   const toast = document.getElementById("toast");
@@ -13,6 +14,8 @@ export function showToast(message: string, kind: "info" | "error" = "info"): voi
     toast.hidden = true;
   }, kind === "error" ? 6_000 : 3_500);
 }
+
+let activeBackdrop: ((event: MouseEvent) => void) | undefined;
 
 export interface DialogHandle {
   dialog: HTMLDialogElement;
@@ -31,6 +34,8 @@ export function showDialog(options: {
 }): DialogHandle {
   const dialog = document.getElementById("dialog-root") as HTMLDialogElement | null;
   if (!dialog) throw new Error("缺少对话框容器");
+  const generation = (dialogGeneration += 1);
+  if (activeBackdrop) dialog.removeEventListener("click", activeBackdrop);
   dialog.className = `app-dialog${options.className ? ` ${options.className}` : ""}`;
   dialog.replaceChildren();
   const title = el("h2", { class: "dialog-title", text: options.title, attrs: { id: "dialog-title" } });
@@ -50,17 +55,20 @@ export function showDialog(options: {
   const onBackdropClick = (event: MouseEvent): void => {
     if (event.target === dialog) close();
   };
+  activeBackdrop = onBackdropClick;
   dialog.addEventListener("click", onBackdropClick);
   closeButton.addEventListener("click", close);
-  dialog.addEventListener(
-    "close",
-    () => {
-      dialog.removeEventListener("click", onBackdropClick);
-      options.onClose?.();
-      dialog.replaceChildren();
-    },
-    { once: true },
-  );
+  const onClosed = (): void => {
+    if (generation !== dialogGeneration) return;
+    if (dialog.open) {
+      dialog.addEventListener("close", onClosed, { once: true });
+      return;
+    }
+    if (activeBackdrop === onBackdropClick) activeBackdrop = undefined;
+    options.onClose?.();
+    dialog.replaceChildren();
+  };
+  dialog.addEventListener("close", onClosed, { once: true });
   if (!dialog.open) dialog.showModal();
   return { dialog, body, close, setTitle: (value) => (title.textContent = value) };
 }

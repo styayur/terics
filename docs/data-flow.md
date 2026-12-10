@@ -60,22 +60,19 @@ GUI selects school
   -> same-origin read-only request / DOM
   -> normalized schema 2.0 result
   -> Python v2 preview
-  -> ICS or optional Google sync
+  -> ICS export
 ```
 
-## Google Calendar sync
+## Calendar interoperability
 
 ```text
-Normalized events
-  -> managed-event query (camelCase + legacy snake_case)
-  -> create / update / skip / conflict / delete-candidate plan
-  -> user preview
-  -> explicit execution confirmation
-  -> delete-candidate confirmation if present
-  -> Google Calendar API
+Edited calendar document / normalized events
+  -> RFC 5545 serialization (UID, SEQUENCE, RECURRENCE-ID, RRULE, VTIMEZONE preserved)
+  -> user downloads .ics
+  -> user imports it into Google Calendar / Apple Calendar / Outlook / other application
 ```
 
-The user must select or explicitly enter the target calendarId. The planner writes stable event identity and rendered-field hashes, and skips updates when a managed event was manually edited. Empty data cannot generate delete actions. No background sync is scheduled.
+There is no native calendar sync: no managed-event query, no calendar API client and no background synchronization. Import, deduplication and display behavior in third-party applications are outside terics' verification boundary.
 
 ## Imported `.terics.json`
 
@@ -84,7 +81,7 @@ JSON parse
   -> schema/credential-field validation
   -> v2 event expansion with overrides and effective period schedules
   -> preview
-  -> ICS or optional Google sync
+  -> ICS export
 ```
 
 Unknown unconfirmed overrides are ignored with warnings; they are never silently applied.

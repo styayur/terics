@@ -19,7 +19,7 @@ There are no `host_permissions`, no `<all_urls>`, no cookie permission and no re
 
 ## Install from Release
 
-1. Download `terics-extension-v0.7.0-rc.2.zip`.
+1. Download `terics-extension-v0.8.0.zip`.
 2. Extract it.
 3. Open `edge://extensions` or `chrome://extensions`.
 4. Enable Developer mode.
@@ -29,11 +29,12 @@ There are no `host_permissions`, no `<all_urls>`, no cookie permission and no re
 ## User flow
 
 1. Open the authenticated timetable page.
-2. Click the terics toolbar action.
-3. Review page match, adapter, term and period schedule.
-4. Click **检测并提取当前课表**.
-5. Review counts, validation and warnings.
-6. Export ICS/JSON or open the Web preview.
+2. Click the terics toolbar action. The popup prefills the current semester from today's date and shows `当前学期 · …`.
+3. Click **检测并提取当前课表**.
+4. Review counts, validation and warnings.
+5. Use a primary action: **下载本学期 ICS** or **在 Web 中打开（一次性 handoff）**. **下载 .terics.json** remains a secondary link.
+
+Adapter, start date, teaching weeks, academic year, term code and term name are available under advanced options and override the detected defaults.
 
 The extension does not claim extraction success merely because the HTTP status is 200. Detection, schema validation, completeness checks and explicit warning counts are shown.
 
@@ -86,9 +87,10 @@ The Edge smoke test loads the unpacked extension, checks the popup and permissio
 
 - Manifest V3 service worker registers in Edge.
 - Popup renders a sanitized fixture.
+- Auto-detected current term is prefilled and shown in the popup.
 - Effective permissions are exactly `activeTab`, `scripting`, `storage`.
 - Handoff creation, external claim and replay rejection have local real-browser smoke coverage.
-- Real WHUT extraction in the new v0.6 session remains blocked by the absence of a user-authenticated school session.
+- Real WHUT extraction in the current session remains `NOT_TESTED` under the v0.8.0 policy; the historical WHUT acceptance remains recorded separately.
 
 ## Store distribution
 
