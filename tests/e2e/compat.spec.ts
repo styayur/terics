@@ -105,6 +105,7 @@ test.describe("compatibility and data protection", () => {
     await expect(page.locator("#doc-meta")).toContainText("62 个发生事件");
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     const downloadPromise = page.waitForEvent("download");
     await page.click("#menu-save-workspace");
     const download = await downloadPromise;

@@ -107,6 +107,7 @@ test.describe("cadence editing", () => {
     await expect(page.locator("#doc-meta")).toContainText("5 个发生事件");
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     await page.click("#menu-settings");
     await expect(page.locator("#dialog-root")).toContainText("数据源与原始备份");
     await page.getByRole("button", { name: "恢复原始数据" }).first().click();
@@ -123,6 +124,7 @@ test.describe("cadence editing", () => {
     await importSeries(page);
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     await page.click("#menu-migrate");
     await expect(page.locator("#dialog-root")).toContainText("学期迁移");
     await page.locator("#migrate-start").fill("2027-02-15");
@@ -135,6 +137,7 @@ test.describe("cadence editing", () => {
     await page.keyboard.press("Control+z");
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     await page.click("#menu-settings");
     await expect(page.locator(".period-row")).toHaveCount(12);
     await page.locator(".period-row").first().locator('input[type="time"]').first().fill("07:50");
@@ -147,6 +150,7 @@ test.describe("cadence editing", () => {
     await expect(page.locator("#toast")).toHaveText("设置已保存");
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     await page.click("#menu-settings");
     await expect(page.locator(".period-row")).toHaveCount(13);
     await expect(page.locator(".period-row").first().locator('input[type="time"]').first()).toHaveValue("07:50");

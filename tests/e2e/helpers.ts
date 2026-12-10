@@ -10,7 +10,7 @@ export function trackErrors(page: Page): string[] {
 }
 
 export async function gotoApp(page: Page, hash = ""): Promise<void> {
-  await page.goto(`/${hash}`, { waitUntil: "networkidle" });
+  await page.goto(hash ? `./${hash}` : "./", { waitUntil: "networkidle" });
 }
 
 export async function expectEmptyState(page: Page): Promise<void> {
@@ -31,6 +31,7 @@ export async function confirmImport(page: Page): Promise<void> {
 
 export async function importSample(page: Page): Promise<void> {
   await page.click("#menu-button");
+  await expect(page.locator("#app-menu")).toBeVisible();
   await page.click("#menu-sample");
   await expect(page.locator("#dialog-root")).toBeVisible();
   await confirmImport(page);
@@ -46,6 +47,7 @@ export async function importRich(page: Page): Promise<void> {
 
 export async function openMenu(page: Page, item: string): Promise<void> {
   await page.click("#menu-button");
+  await expect(page.locator("#app-menu")).toBeVisible();
   await page.click(item);
   await expect(page.locator("#dialog-root")).toBeVisible();
 }
