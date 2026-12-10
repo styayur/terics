@@ -1,0 +1,34 @@
+name: Live Pages regression
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Deployed Pages URL to test
+        required: false
+        default: https://styayur.github.io/terics/
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Chromium E2E against deployed Pages
+    runs-on: ubuntu-latest
+    env:
+      PLAYWRIGHT_BASE_URL: ${{ inputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: live-pages-e2e
+          path: test-results/
+          if-no-files-found: ignore

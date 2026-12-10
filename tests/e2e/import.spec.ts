@@ -80,6 +80,7 @@ test.describe("import and merge", () => {
     await importRich(page);
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     const downloadPromise = page.waitForEvent("download");
     await page.click("#menu-export-all");
     const download = await downloadPromise;
@@ -215,6 +216,7 @@ test.describe("import and merge", () => {
     await importRich(page);
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     const downloadPromise = page.waitForEvent("download");
     await page.click("#menu-save-workspace");
     const download = await downloadPromise;

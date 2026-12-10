@@ -122,11 +122,10 @@ test.describe("safety and external services", () => {
 
   test("retires Google native sync and keeps every navigation local", async ({ page }) => {
     const errors = trackErrors(page);
-    const externalRequests: string[] = [];
-    page.on("request", (request) => {
-      if (!request.url().startsWith("http://127.0.0.1:4173")) externalRequests.push(request.url());
-    });
+    const requests: string[] = [];
+    page.on("request", (request) => requests.push(request.url()));
     await gotoApp(page);
+    const appOrigin = new URL(page.url()).origin;
     await expectEmptyStateText(page);
     expect(await page.locator("#menu-google").count()).toBe(0);
 
@@ -153,6 +152,13 @@ test.describe("safety and external services", () => {
     await expect(page.locator("#dialog-root")).toContainText("仅允许 HTTP 或 HTTPS");
     await page.keyboard.press("Escape");
 
+    const externalRequests = requests.filter((url) => {
+      try {
+        return new URL(url).origin !== appOrigin;
+      } catch {
+        return false;
+      }
+    });
     expect(externalRequests).toEqual([]);
     expect(errors).toEqual([]);
   });

@@ -10,6 +10,7 @@ test.describe("workbench", () => {
     await expectEmptyState(page);
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     await page.click("#menu-sample");
     await expect(page.locator("#dialog-root")).toContainText("事件总数");
     await confirmImport(page);
@@ -62,6 +63,7 @@ test.describe("workbench", () => {
     await expect(page.locator("#save-state")).toContainText("已保存");
 
     await page.click("#menu-button");
+    await expect(page.locator("#app-menu")).toBeVisible();
     const downloadPromise = page.waitForEvent("download");
     await page.click("#menu-export-all");
     const download = await downloadPromise;

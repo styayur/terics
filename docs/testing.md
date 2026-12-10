@@ -125,12 +125,17 @@ v0.8.0 新增覆盖：单次 `RECURRENCE-ID` 例外、整系列平移、`EXDATE`
 
 `npm run test:extension-install:edge` 在 Windows Microsoft Edge 中加载未打包扩展，验证 MV3 service worker、popup、权限、sanitized fixture、自动学期识别、handoff URL 不含 payload、`chrome.storage` pending record、外部领取和 replay 拒绝。该 smoke 使用本地 fixture，不等同于真实学校登录验收；该 Windows 测试必须在 Windows runner 上执行。
 
+## 线上 Pages 回归
+
+发布后以 `PLAYWRIGHT_BASE_URL=https://styayur.github.io/terics/ npx playwright test` 对 GitHub Pages 运行同一套 Chromium E2E，也可通过 GitHub Actions 的 `Live Pages regression`（`workflow_dispatch`）在干净 runner 上执行。`playwright.config.ts` 在该变量存在时跳过本地构建与 webServer；`gotoApp` 与同源断言基于实际页面地址，因此同一套用例既能跑本地 `127.0.0.1:4173`，也能跑 Pages 子路径。远程模式使用 90 秒测试 / 20 秒断言超时以容忍公网延迟，本地保持 30 秒 / 5 秒。线上回归覆盖应用功能与“无外部请求”，但不是第三方日历、物理设备或屏幕阅读器人工验收。
+
 ## 外部验收状态
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
 | WHUT 2026-2027-1 历史验收 | `HISTORICALLY_VERIFIED` | 42/42 页面课程块，13/13 节次，242 事件；见 `docs/whut-acceptance.md`；不代表当前环境回归 |
 | 真实学校登录回归（v0.8.0） | `NOT_TESTED` | 新政策下不作为 Stable 门禁 |
+| Chrome/Edge 扩展自动安装与交接 | `PASS` | Windows runner 的 `extension-edge` job（CI 运行 48502999953）通过；自动化安装不等同物理设备验收 |
 | Google OAuth / Calendar 写入/删除/网页端 | `OUT_OF_SCOPE` | 功能已退役，测试已删除并记录原因 |
 | 第三方日历导入网页端显示 | `NOT_TESTED` | 只验证标准 ICS 输出；不声称全应用兼容验收 |
 | 物理移动设备 | `NOT_TESTED` | 仅 Chromium 移动视口/触摸模拟 |
