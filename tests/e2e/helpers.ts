@@ -13,6 +13,13 @@ export async function gotoApp(page: Page, hash = ""): Promise<void> {
   await page.goto(hash ? `./${hash}` : "./", { waitUntil: "networkidle" });
 }
 
+export function appBaseURL(page: Page): string {
+  const url = new URL(page.url());
+  url.hash = "";
+  url.search = "";
+  return url.href;
+}
+
 export async function expectEmptyState(page: Page): Promise<void> {
   await expect(page.locator("#empty-view")).toBeVisible();
   await expect(page.getByRole("button", { name: /导入课表文件/ })).toBeVisible();
