@@ -53,7 +53,7 @@ Local release-candidate verification:
 - Performance/memory recorded in `docs/acceptance/v0.8.0/perf.json`.
 - CodeQL code scanning provided by GitHub default setup for JavaScript/TypeScript, Python and Actions.
 
-Public release evidence (CI run, tag, release asset hashes, Pages deployment and live browser regression) is recorded in `docs/v0.8.0-acceptance.md`.
+Public release verification (release commit `33a931d`): CI 48502999953, CodeQL 48502999840, Pages 48502999875 and Release 48503039788 succeeded; the annotated `v0.8.0` tag points at the release commit and the GitHub Release is stable. All assets re-download and match `SHA256SUMS.txt`; live Pages files are byte-identical to `terics-web-v0.8.0.zip`; Live Pages regression 48568446744 passed 31/31 Chromium E2E tests. Machine-readable evidence: `docs/acceptance/v0.8.0/public-release.json`; report: `docs/v0.8.0-acceptance.md`.
 
 ## Upgrading
 
