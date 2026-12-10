@@ -4,6 +4,7 @@ import ICAL from "ical.js";
 import { encodeTericsFragment, parseTericsJson } from "../../src/v2/exchange";
 import { createPendingHandoff } from "../../src/extension/handoff";
 import {
+  appBaseURL,
   confirmImport,
   gotoApp,
   importRich,
@@ -140,7 +141,7 @@ test.describe("import and merge", () => {
       "",
     ].join("\r\n");
     const context = page.context();
-    const fresh = await context.browser()!.newContext({ baseURL: "http://127.0.0.1:4173" });
+    const fresh = await context.browser()!.newContext({ baseURL: appBaseURL(page) });
     const page2 = await fresh.newPage();
     await gotoApp(page2);
     await setFiles(page2, { name: "same-name.ics", mimeType: "text/calendar", buffer: Buffer.from(external) });
@@ -171,7 +172,7 @@ test.describe("import and merge", () => {
       .replace("DTSTART;VALUE=DATE:20260910", "DTSTART;VALUE=DATE:20260917")
       .replace("DTEND;VALUE=DATE:20260911", "DTEND;VALUE=DATE:20260918");
     const context = page.context();
-    const fresh = await context.browser()!.newContext({ baseURL: "http://127.0.0.1:4173" });
+    const fresh = await context.browser()!.newContext({ baseURL: appBaseURL(page) });
     const page2 = await fresh.newPage();
     await gotoApp(page2);
     await importRich(page2);
@@ -224,7 +225,7 @@ test.describe("import and merge", () => {
     const workspaceText = await readFile((await download.path())!, "utf8");
 
     const browser = page.context().browser()!;
-    const fresh = await browser.newContext({ baseURL: "http://127.0.0.1:4173" });
+    const fresh = await browser.newContext({ baseURL: appBaseURL(page) });
     const page2 = await fresh.newPage();
     await gotoApp(page2);
     await page2.locator("#file-input").setInputFiles({
@@ -272,7 +273,7 @@ test.describe("import and merge", () => {
         }
       });
     `);
-    await handoffPage.goto(`/#${new URL(handoff.url).hash.slice(1)}`, { waitUntil: "networkidle" });
+    await handoffPage.goto(`./#${new URL(handoff.url).hash.slice(1)}`, { waitUntil: "networkidle" });
     await expect(handoffPage.locator("#dialog-root")).toContainText("extension-handoff");
     await handoffPage.locator("#dialog-root .primary-button").click();
     await expect(handoffPage.locator("#doc-meta")).toContainText("11 个发生事件");
