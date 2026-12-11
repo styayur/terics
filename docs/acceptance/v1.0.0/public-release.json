@@ -173,6 +173,13 @@
     "prodIdBridge": "Timetable Bridge 1.0",
     "livePageVersionMarker": "v1.0.0"
   },
+  "releaseNotesCorrection": {
+    "at": "2026-12-11T04:30:31Z",
+    "reason": "The published compatibility line grouped branded Chrome with Edge as tested, but branded Chrome command-line unpacked installation was NOT_TESTED.",
+    "change": "Corrected to Edge desktop extension and bundled Chromium smoke tested; branded Chrome and Web workbench in branded Edge NOT_TESTED.",
+    "tagChanged": false,
+    "assetsChanged": false
+  },
   "commits": {
     "releaseCommit": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
     "pagesDeploymentCommit": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",

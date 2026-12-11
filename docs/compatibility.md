@@ -8,7 +8,7 @@ Status values follow the project acceptance vocabulary: `PASS`, `FAIL`, `NOT_TES
 |---|---|---|---|
 | Chromium desktop (Windows, Playwright) | `PASS` | Full Playwright suite, local and production URL runs | Primary supported browser |
 | Chromium desktop (Linux CI) | `PASS` | CI `web` job | Headless Chromium |
-| Microsoft Edge desktop | `PASS` | Extension smoke on Windows; Web workbench shares the Chromium engine | Playwright cannot drive installed Edge for the Web suite separately |
+| Microsoft Edge desktop | `NOT_TESTED` | — | Edge extension smoke does not exercise the Web workbench in Edge; shared engine is not counted as a PASS |
 | Firefox desktop | `NOT_TESTED` | — | Not claimed as supported |
 | Safari / iOS browsers | `NOT_TESTED` | — | Not claimed as supported |
 | Simulated narrow/mobile viewport | `PASS` | Playwright mobile viewport checks | Layout only; not a physical device |
@@ -18,8 +18,9 @@ Status values follow the project acceptance vocabulary: `PASS`, `FAIL`, `NOT_TES
 
 | Environment | Status | Evidence | Limits |
 |---|---|---|---|
-| Chrome desktop, unpacked | `PASS` | Automated install/handoff smoke (Windows) | Store publication is `OUT_OF_SCOPE` |
-| Edge desktop, unpacked | `PASS` | `npm run test:extension-install:edge` (Windows) | Store publication is `OUT_OF_SCOPE` |
+| Chrome desktop, unpacked | `NOT_TESTED` | — | Branded Chrome 159 blocks command-line unpacked loading; developer-mode load was not exercised for v1.0.0 |
+| Edge desktop, unpacked | `PASS` | `npm run test:extension-install:edge` (Windows CI) | Store publication is `OUT_OF_SCOPE` |
+| Bundled Chromium, unpacked | `PASS` | `TERICS_EXTENSION_BROWSER=chromium npm run test:extension-install:edge` | Engine smoke, not branded-browser acceptance |
 | Firefox | `NOT_TESTED` | — | MV3 API differences are not adapted |
 | Real WHUT authenticated session | `HISTORICALLY_VERIFIED` | 2026-11-06 session and de-identified fixtures | Future account/API changes require revalidation |
 
