@@ -1,0 +1,182 @@
+{
+  "release": {
+    "tag": "v1.0.0",
+    "name": "terics v1.0.0",
+    "commit": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+    "createdAt": "2026-12-11T04:15:43Z",
+    "publishedAt": "2026-12-11T04:17:37Z",
+    "isDraft": false,
+    "isPrerelease": false,
+    "url": "https://github.com/styayur/terics/releases/tag/v1.0.0"
+  },
+  "tag": {
+    "name": "v1.0.0",
+    "type": "annotated",
+    "object": "722c3ebee5e64da1870f89af2fd9b9b0e77e153d",
+    "target": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+    "message": "Terics v1.0.0 — Equilibrium"
+  },
+  "workflowRuns": {
+    "ci": {
+      "id": 48712279972,
+      "workflow": "CI",
+      "event": "workflow_dispatch",
+      "headSha": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+      "conclusion": "success",
+      "jobs": ["Web, Extension and browser tests", "Python lint, Playwright and tests", "Web/Python consistency", "Windows Edge extension smoke"]
+    },
+    "codeql": {
+      "id": 48711869291,
+      "workflow": "Push on main",
+      "event": "dynamic",
+      "headSha": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+      "conclusion": "success"
+    },
+    "pages": {
+      "id": 48712639973,
+      "workflow": "Deploy GitHub Pages",
+      "event": "workflow_dispatch",
+      "headSha": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+      "conclusion": "success"
+    },
+    "release": {
+      "id": 48711897720,
+      "workflow": "Release",
+      "event": "push",
+      "headSha": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+      "conclusion": "success"
+    }
+  },
+  "pushTriggerNote": "Automatic push-triggered CI and Pages did not start for the auto-merge commit ec0d61c. Both workflows were manually dispatched against the exact same HEAD; CodeQL and Release did run on that commit.",
+  "pagesPriorAttempts": [
+    {
+      "id": 48712285058,
+      "result": "FAIL",
+      "stage": "actions/deploy-pages@v5",
+      "observation": "upload-pages-artifact succeeded, but deploy reported no artifacts named github-pages",
+      "followUp": "Rerun produced a duplicate github-pages artifact and failed; a fresh workflow dispatch succeeded",
+      "retainedAsEvidence": true
+    }
+  ],
+  "assetsRedownloadedOn": "2026-12-11",
+  "assets": [
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 273,
+      "sha256": "c80b040c7973b7b36fd2672a0eb037b99847497835e960c848488a3c2658fe23",
+      "matchesGitHubDigest": true
+    },
+    {
+      "name": "terics-extension-v1.0.0.zip",
+      "size": 107708,
+      "sha256": "dd8018074dae2813f406754e80cd0377afeda8fa08de22b5bf7c7b44b6c8362a",
+      "matchesGitHubDigest": true,
+      "matchesSha256Sums": true
+    },
+    {
+      "name": "terics-python-v1.0.0.zip",
+      "size": 6433455,
+      "sha256": "1dbe91bb153f2f6fbc79273356a18e31ca7486edc2d1c162888e3a672c4f8dfe",
+      "matchesGitHubDigest": true,
+      "matchesSha256Sums": true
+    },
+    {
+      "name": "terics-web-v1.0.0.zip",
+      "size": 509581,
+      "sha256": "864be7534a8778c9256753d4e5a0cea5cd21b114c4b16e9ec0c4a7422fe876ab",
+      "matchesGitHubDigest": true,
+      "matchesSha256Sums": true
+    }
+  ],
+  "pages": {
+    "url": "https://styayur.github.io/terics/",
+    "deploymentRun": 48712639973,
+    "deploymentCommit": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+    "comparedWith": "terics-web-v1.0.0.zip",
+    "byteIdentical": true,
+    "files": [
+      {
+        "path": "index.html",
+        "status": 200,
+        "size": 9284,
+        "sha256": "730b2f8e277bbca71f8d46db3acaa4dfdb1d4f7dea0f4aa683c21a752458600c"
+      },
+      {
+        "path": "assets/index-CR7pnO8T.css",
+        "status": 200,
+        "size": 23194,
+        "sha256": "b47de048048d9c25a4db0ff6a410fb3a60f7d216c06f5080ea95cca5b0cde3bc"
+      },
+      {
+        "path": "assets/index-B9exzrfP.js.map",
+        "status": 200,
+        "size": 1441530,
+        "sha256": "657eea4060786bb711f953501d44cd06904633db62f949eb1c93f0212afdac9c"
+      },
+      {
+        "path": "assets/index-B9exzrfP.js",
+        "status": 200,
+        "size": 331110,
+        "sha256": "c5a55452c85d86ded447c816ec7be65a4032222d7f9fc182b01cada35038f20d"
+      },
+      {
+        "path": "samples/csv-sample.csv",
+        "status": 200,
+        "size": 417,
+        "sha256": "77a7933fbda47ac0dacc29b09839bff03d70784cf34158d79887a0a852c17911"
+      },
+      {
+        "path": "samples/terics-example.terics.json",
+        "status": 200,
+        "size": 4935,
+        "sha256": "39b10643bb6cb8c055e6297f17aff0360f411bac7068cabdbf9cbf40891dee9f"
+      },
+      {
+        "path": "samples/html-list-sample.xls",
+        "status": 200,
+        "size": 1278,
+        "sha256": "1da78be4005be2409df0bc69b12fb62184662b12ca01c55a3fa755f0f415d1ed"
+      },
+      {
+        "path": "samples/xlsx-grid-sample.xlsx",
+        "status": 200,
+        "size": 7779,
+        "sha256": "c3973df3b9aba7d745569d565b76e18f221f6703eb77c82ee17c9a485a11bf61"
+      },
+      {
+        "path": "favicon.svg",
+        "status": 200,
+        "size": 385,
+        "sha256": "ac014069fe2885d911a0e6bbaa6f7a30b18152d0fce567991bf7f4533cf0b27c"
+      }
+    ]
+  },
+  "liveRegression": {
+    "workflow": "Live Pages regression",
+    "run": 48712865544,
+    "event": "workflow_dispatch",
+    "headSha": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+    "result": "PASS",
+    "testsPassed": 40,
+    "testsFailed": 0,
+    "durationSeconds": 37.0,
+    "url": "https://github.com/styayur/terics/actions/runs/48712865544",
+    "externalRequestCheck": "The live run includes the safety test that records all page requests across startup, sample import and URL detection and asserts every request is same-origin."
+  },
+  "versionIdentity": {
+    "web": "1.0.0",
+    "extensionVersionName": "1.0.0",
+    "extensionNumericVersion": "1.0.0.0",
+    "connectorRuntime": "1.0.0",
+    "pythonMetadata": "1.0.0",
+    "prodIdWorkbench": "Course Workbench 1.0",
+    "prodIdBridge": "Timetable Bridge 1.0",
+    "livePageVersionMarker": "v1.0.0"
+  },
+  "commits": {
+    "releaseCommit": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+    "pagesDeploymentCommit": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+    "liveRegressionCommit": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2",
+    "finalMainHeadBeforeEvidenceBackfill": "ec0d61c9a7f7959a157a50f8e41cb0211b647cd2"
+  }
+}

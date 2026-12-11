@@ -25,6 +25,7 @@ Equilibrium is the long-term stable baseline. This release closes the local edit
 - TypeScript check, Vitest (183 tests including 8 extension error-helper tests), Playwright Chromium (40 tests including drag, archive and visual/focus flows), production build, extension build/package/verify, pytest (27), Ruff, compileall, cross-language consistency (6 fixtures / 318 events), npm and Python license audits, dependency security tests pass.
 - Same-environment performance against v0.8.0: all median gates pass (cold 52 vs 79 ms, sample apply 85 vs 128 ms, stress apply 417 vs 489 ms, undo 47 vs 45 ms, redo 47 vs 46 ms); p95 compared with the baseline median stays within 1.20× (highest 1.196× for redo). Raw runs and the comparison are recorded in `docs/acceptance/v1.0.0/`.
 - A repeatable cycle loop returns JS heap to ~8 MB after the 3,840-event stress run; no persistent growth or corruption was observed.
+- Public release verification: annotated tag `v1.0.0`, stable GitHub Release, redownloaded assets matching `SHA256SUMS.txt` and GitHub digests, Pages files byte-identical to `terics-web-v1.0.0.zip`, and Live Pages regression 40/40 against `https://styayur.github.io/terics/`. Evidence is recorded in `docs/acceptance/v1.0.0/public-release.json`.
 
 ### Known limitations
 
