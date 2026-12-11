@@ -156,7 +156,8 @@ v0.8.0 新增覆盖：单次 `RECURRENCE-ID` 例外、整系列平移、`EXDATE`
 |---|---|---|
 | WHUT 2026-2027-1 历史验收 | `HISTORICALLY_VERIFIED` | 42/42 页面课程块，13/13 节次，242 事件；见 `docs/whut-acceptance.md`；不代表当前环境回归 |
 | 真实学校登录回归（v0.8.0） | `NOT_TESTED` | 新政策下不作为 Stable 门禁 |
-| Chrome/Edge 扩展自动安装与交接 | `PASS` | Windows runner 的 `extension-edge` job（CI 运行 48502999953）通过；自动化安装不等同物理设备验收 |
+| Edge 扩展自动安装与交接 | `PASS` | Windows runner 的 `extension-edge` job 通过；自动化安装不等同物理设备验收 |
+| Chrome 扩展自动安装与交接 | `NOT_TESTED` | 品牌 Chrome 159 策略禁止命令行加载未打包扩展；v1.0.0 未执行开发者模式人工安装 |
 | Google OAuth / Calendar 写入/删除/网页端 | `OUT_OF_SCOPE` | 功能已退役，测试已删除并记录原因 |
 | 第三方日历导入网页端显示 | `NOT_TESTED` | 只验证标准 ICS 输出；不声称全应用兼容验收 |
 | 物理移动设备 | `NOT_TESTED` | 仅 Chromium 移动视口/触摸模拟 |

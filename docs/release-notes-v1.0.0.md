@@ -33,7 +33,8 @@ Terics v1.0.0 is the **Long-term Stable Baseline** of the local-first timetable 
 
 ## Compatibility
 
-- Chrome/Edge desktop extension (unpacked), Chromium Web workbench: tested.
+- Microsoft Edge desktop extension (unpacked), bundled Chromium smoke and Chromium Web workbench: tested. Branded Chrome command-line unpacked installation is `NOT_TESTED` because the browser policy blocks it.
+- Web workbench in branded Edge: `NOT_TESTED`; the Edge extension smoke does not count as Web-suite evidence.
 - Firefox/Safari, physical mobile devices and Linux/macOS desktop: `NOT_TESTED`.
 - Real WHUT login: `HISTORICALLY_VERIFIED` (2026-11-06); future SIS changes require revalidation.
 - Google Calendar sync: `OUT_OF_SCOPE`; standard ICS export is the interoperability boundary.
