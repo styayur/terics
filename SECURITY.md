@@ -24,6 +24,6 @@ Do not submit real timetables, student identifiers, cookies, tokens, credentials
 
 ## Scope
 
-Security fixes target the latest release. The current stable release is `v0.8.0`.
+Security fixes target the latest release. The current stable release is `v1.0.0`.
 
 See [docs/threat-model.md](docs/threat-model.md) and [docs/privacy.md](docs/privacy.md).

@@ -1,0 +1,41 @@
+name: Data or compatibility issue
+description: Calendar data, workspace migration, archive or accepted-timetable adaptation problem.
+title: "[Data] "
+labels: ["data-safety"]
+body:
+  - type: markdown
+    attributes:
+      value: Security vulnerabilities must be reported privately per SECURITY.md. Remove names, student identifiers, cookies and account tokens before attaching anything.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Problem type
+      options:
+        - Workspace or archive lost/corrupted
+        - ICS export or re-import mismatch (UID, time, recurrence, timezone)
+        - Legacy workspace migration failed
+        - Supported SIS page no longer extracts
+        - Other interoperability issue
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: Include the exact action sequence and whether any original file or archive record is still intact.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal de-identified sample
+      description: Prefer a synthetic fixture that reproduces the mismatch.
+    validations:
+      required: false

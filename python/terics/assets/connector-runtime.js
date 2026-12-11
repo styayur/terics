@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   // src/core/types.ts
-  var APP_VERSION = "0.8.0";
+  var APP_VERSION = "1.0.0";
   var DEFAULT_MAX_WEEK = 30;
   var FORMAT_LABELS = {
     csv: "CSV \u8BFE\u7A0B\u6E05\u5355",

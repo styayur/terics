@@ -19,7 +19,7 @@ There are no `host_permissions`, no `<all_urls>`, no cookie permission and no re
 
 ## Install from Release
 
-1. Download `terics-extension-v0.8.0.zip`.
+1. Download `terics-extension-v1.0.0.zip`.
 2. Extract it.
 3. Open `edge://extensions` or `chrome://extensions`.
 4. Enable Developer mode.
@@ -32,11 +32,26 @@ There are no `host_permissions`, no `<all_urls>`, no cookie permission and no re
 2. Click the terics toolbar action. The popup prefills the current semester from today's date and shows `当前学期 · …`.
 3. Click **检测并提取当前课表**.
 4. Review counts, validation and warnings.
-5. Use a primary action: **下载本学期 ICS** or **在 Web 中打开（一次性 handoff）**. **下载 .terics.json** remains a secondary link.
+5. Use one of the two primary actions: **下载本学期 ICS** or **在 Web 中打开（一次性 handoff）**.
+6. Open the **i** information center for version/manifest details, full `.terics.json` download, update check and clearing local extension data.
 
 Adapter, start date, teaching weeks, academic year, term code and term name are available under advanced options and override the detected defaults.
 
 The extension does not claim extraction success merely because the HTTP status is 200. Detection, schema validation, completeness checks and explicit warning counts are shown.
+
+## Failure states
+
+| State | Behavior |
+|---|---|
+| Browser-internal page, extension gallery or local file | Explains that read-only injection is unavailable; no extraction attempt |
+| Supported page but timetable not loaded / not logged in | Asks the user to open the timetable page and retry |
+| No connector matched | Reports the page is not an adapted SIS and keeps extraction available |
+| Changed page structure | Reports an incomplete parse and suggests refresh or file import |
+| Zero events or `failed` validation | Disables both ICS and Web actions |
+| `partial` validation or conflicts | Requires an explicit acknowledgement before enabling actions |
+| Download or handoff failure | Shows the concrete error and keeps the popup state intact |
+
+Empty or incomplete calendars are never silently generated.
 
 ## Extension → Web handoff
 
@@ -90,7 +105,8 @@ The Edge smoke test loads the unpacked extension, checks the popup and permissio
 - Auto-detected current term is prefilled and shown in the popup.
 - Effective permissions are exactly `activeTab`, `scripting`, `storage`.
 - Handoff creation, external claim and replay rejection have local real-browser smoke coverage.
-- Real WHUT extraction in the current session remains `NOT_TESTED` under the v0.8.0 policy; the historical WHUT acceptance remains recorded separately.
+- Real WHUT extraction in the current session remains `NOT_TESTED`; the historical WHUT acceptance remains recorded separately.
+- Check-update uses `chrome.runtime.requestUpdateCheck`; unpacked developer-mode installs are told they must reload the extension directory.
 
 ## Store distribution
 

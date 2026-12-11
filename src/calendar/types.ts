@@ -1,4 +1,6 @@
-export const CALENDAR_DOCUMENT_SCHEMA = "terics.calendar.document/1";
+export const CALENDAR_DOCUMENT_SCHEMA = "terics.calendar.document/2";
+export const LEGACY_CALENDAR_DOCUMENT_SCHEMA = "terics.calendar.document/1";
+export const ARCHIVE_LIMIT = 20;
 export const ICS_MAX_BYTES = 10 * 1024 * 1024;
 export const DOC_MAX_BYTES = 24 * 1024 * 1024;
 export const DOC_MAX_SOURCES = 8;
@@ -90,9 +92,17 @@ export interface DocumentSettings {
   periods?: PeriodDefinition[];
 }
 
+export interface DocumentMeta {
+  /** ISO timestamp of the first creation of this workspace identity. */
+  createdAt: string;
+  /** Stable identity used by local semester archives; never reused for another semester. */
+  workspaceId: string;
+}
+
 export interface CalendarDocument {
   schema: typeof CALENDAR_DOCUMENT_SCHEMA;
   revision: number;
+  meta: DocumentMeta;
   settings: DocumentSettings;
   sources: CalendarSource[];
   groups: CourseGroup[];

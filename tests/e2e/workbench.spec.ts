@@ -71,7 +71,7 @@ test.describe("workbench", () => {
     const path = await download.path();
     const ics = await readFile(path!, "utf8");
     expect(ics).toContain("BEGIN:VCALENDAR\r\n");
-    expect(ics).toContain("PRODID:-//terics//Course Workbench 0.8//ZH-CN");
+    expect(ics).toContain("PRODID:-//terics//Course Workbench 1.0//ZH-CN");
     const calendar = new ICAL.Component(ICAL.parse(ics));
     expect(calendar.getAllSubcomponents("vevent")).toHaveLength(62);
     expect(calendar.getAllSubcomponents("vtimezone").length).toBeGreaterThanOrEqual(1);

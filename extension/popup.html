@@ -8,13 +8,13 @@
   </head>
   <body>
     <header class="top">
-      <div class="brand">≡ TERICS <span>v0.8.0</span></div>
-      <div class="local">LOCAL / 0 UPLOAD</div>
+      <div class="brand">≡ TERICS <span id="version-label"></span></div>
+      <button class="info-trigger" id="info-trigger" type="button" aria-label="信息、数据与更新" aria-haspopup="dialog">i</button>
     </header>
     <main>
       <section class="hero">
         <div class="eyebrow">CURRENT SIS PAGE</div>
-        <h1>提取本学期<br />完整课表</h1>
+        <h1>当前页课表</h1>
         <p class="page-label" id="page-label">正在读取当前标签页…</p>
         <p class="term-hint" id="term-hint">正在识别当前学期…</p>
         <div class="status" id="status" data-kind="idle">等待主动提取</div>
@@ -23,7 +23,7 @@
       <section class="form-section">
         <button class="primary" id="extract-button" type="button">提取当前页课表</button>
         <details class="advanced">
-          <summary>学期参数（已按当前日期自动识别，可修改）</summary>
+          <summary>高级选项：适配器与学期覆盖</summary>
           <label class="field">
             <span>优先 Adapter</span>
             <select id="adapter-select"><option value="">自动识别</option></select>
@@ -53,7 +53,7 @@
             <input id="term-name" type="text" placeholder="2026-2027 秋季课表" />
           </label>
         </details>
-        <p class="hint">只有点击按钮后才会注入本地 Connector，仅执行只读请求；不会读取 Cookie 数据库。提取结果只保存在本机。</p>
+        <p class="hint">只有点击后才读取当前页；只执行本地只读提取，不上传、不读取 Cookie 数据库。</p>
       </section>
 
       <section class="result" id="result" hidden>
@@ -71,6 +71,7 @@
           <div><span>CONFLICTS</span><strong id="conflict-count">0</strong></div>
         </div>
         <div class="provenance-line" id="provenance-line">—</div>
+        <p class="result-note" id="result-note" hidden></p>
         <section class="week-board" aria-label="本周课程预览">
           <div class="week-board-head">
             <span>TEACHING WEEK</span>
@@ -83,22 +84,51 @@
         <div class="warning-list" id="warning-list"></div>
         <label class="ack" id="ack-row" hidden>
           <input id="conflict-ack" type="checkbox" />
-          <span>我已检查冲突，仍允许导出 ICS</span>
+          <span id="ack-text">我已检查冲突，仍允许继续</span>
         </label>
         <div class="actions">
           <button id="ics-button" type="button">下载本学期 ICS</button>
-          <button id="web-button" type="button">在 Web 中打开（一次性 handoff）</button>
-          <button id="json-button" class="link-action" type="button">下载 .terics.json</button>
+          <button id="web-button" type="button">在 terics 中打开</button>
         </div>
       </section>
 
-      <section class="error" id="error-box" hidden></section>
+      <section class="error" id="error-box" hidden role="alert"></section>
 
       <footer>
-        <button class="link-button" id="clear-button" type="button">清除扩展本地数据</button>
+        <span>LOCAL / 0 UPLOAD</span>
         <span>activeTab · scripting · storage</span>
       </footer>
     </main>
+
+    <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-title">
+      <header class="info-head">
+        <h2 id="info-title">信息与更多</h2>
+        <button class="info-close" id="info-close" type="button" aria-label="关闭">✕</button>
+      </header>
+      <div class="info-body">
+        <section>
+          <h3>本次结果</h3>
+          <p id="info-result">尚未提取。</p>
+          <div class="info-actions">
+            <button id="json-button" type="button">下载 .terics.json</button>
+            <button id="update-check" type="button">检查扩展更新</button>
+          </div>
+          <p class="update-status" id="update-status" role="status"></p>
+        </section>
+        <section>
+          <h3>数据与恢复</h3>
+          <p>最近一次提取只保存在此浏览器的扩展存储中，可随时清除。下载 JSON 可在 Web 工作台继续编辑；Web 与扩展之间使用一次性本地 handoff。</p>
+          <button class="link-button" id="clear-button" type="button">清除扩展本地数据</button>
+        </section>
+        <section>
+          <h3>版本与边界</h3>
+          <p id="version-detail">—</p>
+          <p>支持已声明的教务页面只读提取；不读取 Cookie 数据库、不上传课表、不执行后台浏览。浏览器内部页面、扩展商店和本地文件无法注入脚本。</p>
+          <p><a href="https://styayur.github.io/terics/" target="_blank" rel="noopener noreferrer">打开 terics Web 工作台</a></p>
+        </section>
+      </div>
+    </dialog>
+
     <script src="popup.js" defer></script>
   </body>
 </html>

@@ -1,6 +1,6 @@
 # Python Desktop
 
-`main.pyw` remains the Windows entry point. v0.8.0 preserves the Playwright-backed SIS browser, schema 2.0, file import and ICS export paths. Google native sync, OAuth and Calendar API dependencies were retired; the desktop app no longer contains a sync entry point, environment configuration or keyring credential store.
+`main.pyw` remains the Windows entry point. v1.0.0 preserves the Playwright-backed SIS browser, schema 2.0, file import and ICS export paths. Google native sync, OAuth and Calendar API dependencies were retired; the desktop app no longer contains a sync entry point, environment configuration or keyring credential store.
 
 ## Install
 

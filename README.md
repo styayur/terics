@@ -11,15 +11,23 @@
 
 - **Web 工作台**：<https://styayur.github.io/terics/>
 - **Repository**：<https://github.com/styayur/terics>
-- **当前稳定版本** `v0.8.0`（Cadence）
-- **发行说明**：[docs/release-notes-v0.8.0.md](docs/release-notes-v0.8.0.md)
-- **验收报告**：[docs/v0.8.0-acceptance.md](docs/v0.8.0-acceptance.md)（v0.7 历史报告保留）
+- **当前稳定版本** `v1.0.0`（Equilibrium）
+- **发行说明**：[docs/release-notes-v1.0.0.md](docs/release-notes-v1.0.0.md)
+- **验收报告**：[docs/v1.0.0-acceptance.md](docs/v1.0.0-acceptance.md)（v0.8、v0.7 历史报告保留）
 
-> `v0.8.0 — Cadence` 把工作台补成完整的学期编辑闭环：单次发生/整个系列的范围化编辑、调课、取消、补课、学期迁移、可编辑作息制度、恢复原始导入数据，以及扩展端的双主操作与自动识别当前学期。
+> `v1.0.0 — Equilibrium` 是长期稳定基线：课表可直接拖动改课，单次与整个系列边界明确；学期档案支持保存、切换、重命名、归档与完整导出；工作区 schema 升级为 `/2` 并兼容 v0.8.0 数据；扩展只保留两个主操作，其余信息与数据恢复收进信息中心。发行后进入维护模式，只接受数据正确性、安全、受支持浏览器兼容、已支持教务适配、阻塞性 UX 与构建发行修复。
 >
-> **Terics 不再直接连接 Google Calendar。** 用户可以将标准 ICS 文件导入自己选择的日历应用。v0.8.0 移除 Web 与 Python Desktop 的 Google 原生同步、OAuth 流程及相关依赖；标准 ICS 的 UID、SEQUENCE、时区与重复语义保持不变。
+> **Terics 不直接连接 Google Calendar 或其它日历服务。** 用户将标准 ICS 导入自己选择的日历应用；UID、SEQUENCE、时区与重复语义保持不变。
 
-## v0.8.0 Cadence 重点
+## v1.0.0 Equilibrium 重点
+
+1. **拖动改课**：把课程块拖到目标日期与节次即可移动；保留 UID、RECURRENCE-ID 与 RRULE，重复系列必须显式选择“仅此次”或“整个系列”，不会静默展平规则。同位置、全天与无效目标会被拒绝，所有移动可撤销。
+2. **学期档案**：在本机保存多个学期，切换前自动保存当前学期；支持新建、重命名、归档/恢复、删除确认和完整 JSON 导出，不使用会互相覆盖的单一键。
+3. **数据迁移**：工作区 schema 为 `terics.calendar.document/2`，读取 v0.7.0-rc.1 与 v0.8.0 的 `/1` 数据并在内存中校验迁移；迁移失败不会写回或覆盖旧记录。
+4. **扩展信息中心**：主界面只保留“下载本学期 ICS”和“在 terics 中打开”；版本、JSON 导出、更新检查与本地数据清除收进信息中心。空结果、部分解析、页面结构变化、下载与交接失败都有明确恢复路径。
+5. **维护模式**：范围冻结，见 [docs/maintenance.md](docs/maintenance.md) 与 [docs/compatibility.md](docs/compatibility.md)。
+
+## v0.8.0 Cadence 重点（历史）
 
 1. **范围化编辑与异常**：选择单次发生时创建 `RECURRENCE-ID` 例外；选择整个系列时同步修改主事件与已有例外。删除区分“仅此次”（生成的实例写 `EXDATE`）与“整个系列”。
 2. **调课、取消与补课**：按日期/平移天数/起止时间调整；取消写入 `STATUS:CANCELLED` 而不删除；补课创建全新 UID 的独立事件。
@@ -240,6 +248,10 @@ python main.pyw --smoke-test
 - [界面设计系统](.interface-design/system.md)
 - [输入格式](docs/formats.md)
 - [测试](docs/testing.md)
+- [v1.0.0 验收报告](docs/v1.0.0-acceptance.md)
+- [兼容性矩阵](docs/compatibility.md)
+- [维护政策](docs/maintenance.md)
+- [备份与恢复](docs/backup-recovery.md)
 - [v0.8.0 验收报告](docs/v0.8.0-acceptance.md)
 - [发行说明（v0.8.0）](docs/release-notes-v0.8.0.md)
 - [v0.7.0-rc.2 历史验收报告](docs/v0.7.0-rc.2-acceptance.md)
@@ -256,7 +268,7 @@ python main.pyw --smoke-test
 
 **terics** is a local-first timetable workbench: import ICS files or exported registrar timetables, inspect and edit them by teaching week, and export standards-compliant ICS without uploading anything. The Web app is a static TypeScript/Vite SPA; the repository also contains a Manifest V3 Chrome/Edge extension and a Python 3.12+ Tkinter desktop app that share the same documented exchange format.
 
-v0.8.0 adds Cadence editing: scoped occurrence/series edits, cancel, makeup, semester migration, editable period schedules, original-import recovery, and automated accessibility coverage. Native Google Calendar sync was retired; users import the exported standard ICS into the calendar app of their choice. The project does not claim real-UI acceptance across all third-party calendar applications.
+v1.0.0 Equilibrium is the long-term stable baseline: direct course-block drag with explicit instance/series scope, a local multi-semester archive, workspace schema `/2` with legacy read migration, and a two-action extension with an information center. After release the project is in maintenance mode for data correctness, security, supported-browser compatibility, supported SIS adaptation, blocking UX and build/release fixes only. Native Google Calendar sync remains retired; users import the exported standard ICS into the calendar app of their choice.
 
 `v0.7.0-rc.2` remains the historical refinement candidate: a single-zone empty state, an information dialog behind the app-bar **i**, semantic merge fingerprints with explicit content conflicts, timezone/WKST safety, verified rc.1 workspace compatibility, and a ~10× faster stress import preview.
 

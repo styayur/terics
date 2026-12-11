@@ -1,5 +1,37 @@
 # Changelog
 
+## v1.0.0 — 2026-12-11
+
+Equilibrium is the long-term stable baseline. This release closes the local editing loop with direct course-block drag, multi-semester archives and a leaner extension information architecture, then enters maintenance mode.
+
+### Added
+
+- Course-block drag in the week view. A drop maps the pointer to a date and period, preserves UID, `RECURRENCE-ID` and duration, and routes through the same time-edit planner as the non-drag action. Recurring events require an explicit `仅此次` / `整个系列` choice; rules are never silently flattened.
+- Misoperation protection: same-position drops, all-day events, invalid dates/periods, cancelled blocks and multi-day durations are rejected with a readable reason. Every successful move is undoable and leaves the moved block selected.
+- Multi-semester archive: save the current semester, create a new one, switch, rename, archive/restore, delete with confirmation, and export a complete recoverable workspace JSON. Switching saves the current semester first and aborts on failure instead of overwriting.
+- Extension information center (`i`): version, manifest/permission summary, full JSON download, update check with honest unpacked-extension guidance, local data clearing and boundary documentation. Primary surface keeps only `下载本学期 ICS` and `在 terics 中打开`.
+- Extension failure classification for unsupported pages, unsupported schemes, missing connectors, changed page structure, invalid messages and generic failures; empty or failed parses cannot export ICS, and partial parses require explicit acknowledgement.
+- Boundary tests for cross-year moves, midnight rollover, leap day, duplicate UIDs across sources and invalid drop targets.
+
+### Changed
+
+- Workspace schema is `terics.calendar.document/2` with `meta.createdAt` and a stable `workspaceId`. Legacy `/1` workspaces (v0.7.0-rc.1 and v0.8.0) are validated and migrated in memory; failed migration never writes over the stored record.
+- IndexedDB moves to version 2 and adds the `semesters` archive store keyed by `workspaceId`. The existing `workspace/current` record is preserved through the upgrade.
+- Version identity is `1.0.0` across Web, extension (`1.0.0.0` numeric), connector runtime, Python metadata and exported `PRODID` (Course Workbench 1.0 / Timetable Bridge 1.0).
+- Maintenance policy: the scope is frozen. Only data correctness, security, supported-browser compatibility, supported-SIS adaptation, blocking UX and build/release maintenance are accepted.
+
+### Verification
+
+- TypeScript check, Vitest (183 tests including 8 extension error-helper tests), Playwright Chromium (40 tests including drag, archive and visual/focus flows), production build, extension build/package/verify, pytest (27), Ruff, compileall, cross-language consistency (6 fixtures / 318 events), npm and Python license audits, dependency security tests pass.
+- Same-environment performance against v0.8.0: all median gates pass (cold 52 vs 79 ms, sample apply 85 vs 128 ms, stress apply 417 vs 489 ms, undo 47 vs 45 ms, redo 47 vs 46 ms); p95 compared with the baseline median stays within 1.20× (highest 1.196× for redo). Raw runs and the comparison are recorded in `docs/acceptance/v1.0.0/`.
+- A repeatable cycle loop returns JS heap to ~8 MB after the 3,840-event stress run; no persistent growth or corruption was observed.
+
+### Known limitations
+
+- Real WHUT login regression, physical mobile devices, third-party calendar web UI and screen-reader walkthroughs remain `NOT_TESTED`/`HISTORICALLY_VERIFIED` and are not release blockers under the project policy.
+- Firefox/Safari and Linux/macOS desktop are not claimed as supported.
+- Non-weekly recurrence shapes and some `BYDAY` shifts are still warned or blocked rather than rewritten.
+
 ## v0.8.0 — 2026-12-10
 
 Cadence stable release. The workbench now covers the full semester editing loop, and native Google Calendar synchronization is retired in favour of exporting standard ICS for import into the user's chosen calendar application.

@@ -1,0 +1,126 @@
+{
+ "url": "http://127.0.0.1:4173/",
+ "cold": [
+  {
+   "emptyVisibleMs": 68,
+   "firstPaint": 64,
+   "firstContentfulPaint": 64,
+   "loadEvent": 65
+  },
+  {
+   "emptyVisibleMs": 52,
+   "firstPaint": 44,
+   "firstContentfulPaint": 44,
+   "loadEvent": 48
+  },
+  {
+   "emptyVisibleMs": 50,
+   "firstPaint": 44,
+   "firstContentfulPaint": 44,
+   "loadEvent": 48
+  },
+  {
+   "emptyVisibleMs": 52,
+   "firstPaint": 48,
+   "firstContentfulPaint": 48,
+   "loadEvent": 50
+  },
+  {
+   "emptyVisibleMs": 51,
+   "firstPaint": 44,
+   "firstContentfulPaint": 44,
+   "loadEvent": 46
+  },
+  {
+   "emptyVisibleMs": 52,
+   "firstPaint": 44,
+   "firstContentfulPaint": 44,
+   "loadEvent": 47
+  },
+  {
+   "emptyVisibleMs": 56,
+   "firstPaint": 48,
+   "firstContentfulPaint": 48,
+   "loadEvent": 51
+  }
+ ],
+ "coldSummary": {
+  "runs": 7,
+  "emptyVisibleMedian": 52,
+  "firstPaintMedian": 44,
+  "firstContentfulPaintMedian": 44,
+  "loadEventMedian": 48
+ },
+ "sample": {
+  "preview": 49,
+  "apply": 85,
+  "longTasks": {
+   "count": 0,
+   "total": 0,
+   "max": 0
+  }
+ },
+ "stress": {
+  "preview": 267,
+  "apply": 465,
+  "longTasks": {
+   "count": 2,
+   "total": 649,
+   "max": 406
+  }
+ },
+ "edit": {
+  "batchMs": 3559,
+  "inspectorMs": 3500,
+  "dialogMs": 50,
+  "commitMs": 59,
+  "longTasks": {
+   "count": 0,
+   "total": 0,
+   "max": 0
+  },
+  "undo": [
+   38,
+   49,
+   48,
+   47,
+   48,
+   47,
+   30,
+   35,
+   50,
+   48
+  ],
+  "redo": [
+   48,
+   48,
+   47,
+   40,
+   41,
+   47,
+   46,
+   51,
+   46,
+   50
+  ],
+  "undoMedian": 48,
+  "redoMedian": 47
+ },
+ "heap": {
+  "cold": {
+   "jsHeapUsedMB": 1.8,
+   "jsHeapTotalMB": 2.6,
+   "domNodes": 323
+  },
+  "afterStress": {
+   "jsHeapUsedMB": 56,
+   "jsHeapTotalMB": 106.2,
+   "domNodes": 4232
+  },
+  "afterCycles": {
+   "jsHeapUsedMB": 8,
+   "jsHeapTotalMB": 8.8,
+   "domNodes": 812
+  }
+ }
+}

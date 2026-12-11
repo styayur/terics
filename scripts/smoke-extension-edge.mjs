@@ -3,14 +3,21 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 if (process.platform !== "win32") {
-  console.error("This smoke test requires Windows Microsoft Edge.");
+  console.error("This smoke test requires Windows Chrome or Edge.");
   process.exit(2);
 }
+const requestedBrowser = process.env.TERICS_EXTENSION_BROWSER ?? "edge";
+const browserChannel = requestedBrowser === "chromium" ? undefined : requestedBrowser === "chrome" ? "chrome" : "msedge";
+const browserLabel = requestedBrowser === "chromium" ? "chromium" : requestedBrowser === "chrome" ? "chrome" : "edge";
 const extensionPath = resolve("extension-dist");
 const context = await chromium.launchPersistentContext("", {
-  channel: "msedge",
+  ...(browserChannel ? { channel: browserChannel } : {}),
   headless: false,
-  args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+  args: [
+    `--disable-extensions-except=${extensionPath}`,
+    `--load-extension=${extensionPath}`,
+    ...(browserChannel === "chrome" ? ["--disable-features=DisableLoadExtensionCommandLineSwitch"] : []),
+  ],
 });
 let workers = context.serviceWorkers();
 if (workers.length === 0) workers = [await context.waitForEvent("serviceworker", { timeout: 15_000 })];
@@ -28,6 +35,15 @@ await page.goto(`chrome-extension://${extensionId}/popup.html`);
 await page.locator("h1").waitFor();
 const manifest = await page.evaluate(() => chrome.runtime.getManifest());
 if (manifest.manifest_version !== 3) throw new Error("manifest is not MV3");
+const packageVersion = JSON.parse(readFileSync(resolve("package.json"), "utf8")).version;
+if (manifest.version_name !== packageVersion || manifest.version !== `${packageVersion}.0`) {
+  throw new Error(`extension version ${manifest.version_name}/${manifest.version} does not match ${packageVersion}`);
+}
+const versionLabel = (await page.locator("#version-label").textContent())?.trim();
+if (versionLabel !== `v${packageVersion}`) throw new Error(`popup version label is ${versionLabel}`);
+await page.locator("#info-trigger").click();
+if (!(await page.locator("#info-dialog").isVisible())) throw new Error("information dialog did not open");
+await page.locator("#info-close").click();
 const fixture = JSON.parse(readFileSync(resolve("fixtures/exchange/whut-real-shape.terics.json"), "utf8"));
 await page.evaluate(async (value) => chrome.storage.local.set({ tericsLastExtraction: value }), fixture);
 await page.reload();
@@ -37,9 +53,9 @@ const agendaCount = await page.locator("#week-agenda .agenda-item").count();
 if (weekCount === 0) throw new Error("week ruler did not render");
 if (agendaCount === 0) throw new Error("week agenda did not render");
 mkdirSync("test-results", { recursive: true });
-const screenshot = resolve("test-results/extension-popup-v0.8.0.png");
+const screenshot = resolve(`test-results/extension-popup-${browserLabel}-v1.0.0.png`);
 await page.screenshot({ path: screenshot, fullPage: true });
-const boardScreenshot = resolve("test-results/extension-week-board-v0.8.0.png");
+const boardScreenshot = resolve(`test-results/extension-week-board-${browserLabel}-v1.0.0.png`);
 await page.locator(".week-board").screenshot({ path: boardScreenshot });
 const webPagePromise = context.waitForEvent("page");
 await page.locator("#web-button").click();

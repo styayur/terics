@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible defect in the Web workbench, extension or desktop app.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include real student data, account credentials, cookies or captured sessions. Use synthetic or de-identified data.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - Web workbench
+        - Chrome/Edge extension
+        - Python desktop
+        - Import/export format
+        - Build or release
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in the app footer or extension info center.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Import path, actions and expected vs actual result.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Minimal synthetic sample
+      description: If needed, attach a small de-identified ICS/workspace that reproduces the issue. Never attach real user data.
+    validations:
+      required: false

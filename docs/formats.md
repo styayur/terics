@@ -1,6 +1,6 @@
 # 支持的输入格式
 
-v0.8.0 的工作台导入按内容识别格式，不依赖扩展名。ICS 与 `.terics.json` 进入日历文档，CSV/HTML/XLSX 先转换为课表事件，再进入同一文档。
+v1.0.0 的工作台导入按内容识别格式，不依赖扩展名。ICS 与 `.terics.json` 进入日历文档，CSV/HTML/XLSX 先转换为课表事件，再进入同一文档。
 
 XLSX 在解析前会检查 ZIP central directory：entry 数、单 entry/总解压大小、压缩率、ZIP Slip、重复 entry、加密标志、工作表数、行列数和 XML 深度/DTD。TypeScript 与 Python 使用相同阈值。
 
