@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="112" viewBox="0 0 440 112" role="img" aria-label="terics 课序">
+  <title>terics 课序</title>
+  <g transform="translate(8 8) scale(1.5)">
+    <rect width="64" height="64" rx="12" fill="#111410"/>
+    <path d="M12 17h40M12 32h28M12 47h40" stroke="#e7e5dc" stroke-width="4" stroke-linecap="square"/>
+    <circle cx="49" cy="32" r="7" fill="none" stroke="#ff5a1f" stroke-width="4"/>
+    <path d="M49 19v6M49 39v6M36 32h6M56 32h6" stroke="#ff5a1f" stroke-width="3"/>
+  </g>
+  <text x="118" y="66" fill="#111410" font-family="ui-sans-serif, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="58" font-weight="600" letter-spacing="-1.6">terics</text>
+  <text x="121" y="94" fill="#556760" font-family="ui-sans-serif, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" letter-spacing="4.2">课序 · TIMETABLE</text>
+</svg>
