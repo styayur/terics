@@ -159,7 +159,7 @@ def generate_ics_v2(
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//terics//Timetable Bridge 0.5//ZH-CN",
+        "PRODID:-//terics//Timetable Bridge 1.0//ZH-CN",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         f"X-WR-CALNAME:{escape_ics_text(term.get('termName') or '我的课表')}",  # type: ignore[union-attr]

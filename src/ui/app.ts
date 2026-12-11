@@ -5,10 +5,12 @@ import { documentEventCount } from "../calendar/document";
 import { planEdit, planDeletion } from "../calendar/edit";
 import { planMerge, type IncomingBundle } from "../calendar/merge";
 import { planCancel, planMakeup, planSemesterMigration, planTimeEdit, type TimeEditPlan } from "../calendar/time";
+import { planOccurrenceDrop } from "../calendar/drag";
 import { eventKeysForOccurrences } from "../calendar/project";
 import { analyzeTimezoneConflicts, serializeDocument, serializeSourceCalendar, suggestedDocumentFileName } from "../calendar/serialize";
-import { loadWorkspace, saveWorkspace, serializeWorkspaceFile } from "../calendar/storage";
+import { describeStorageError, loadWorkspace, saveArchivedDocument, saveWorkspace, serializeWorkspaceFile } from "../calendar/storage";
 import type {
+  CalendarDocument,
   CalendarSource,
   DocumentSettings,
   EditFieldSet,
@@ -25,6 +27,7 @@ import { renderList, type ListHandlers } from "./list";
 import { renderInspector } from "./inspector";
 import { openSettingsDialog } from "./settings";
 import { openInfoDialog } from "./info";
+import { openArchiveDialog } from "./archive-dialog";
 import { confirmDialog, promptDialog, showDialog, showToast } from "./dialogs";
 import { downloadText, el, formatDate, qs } from "./dom";
 import { claimHandoffFromLocation } from "../extension/web-claim";
@@ -313,6 +316,8 @@ const weekHandlers: WeekHandlers = {
     week = nextWeek;
     render();
   },
+  onDrop: handleOccurrenceDrop,
+  onDropCancelled: () => showToast("已取消拖动，课程未修改"),
 };
 
 const listHandlers: ListHandlers = {
@@ -389,6 +394,76 @@ function saveEdit(fields: EditFieldSet, scope: "series" | "instance" = "series")
     return;
   }
   apply();
+}
+
+function chooseMoveScope(occurrence: Occurrence, date: string, periodIndex: number): Promise<"instances" | "series" | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let handle: ReturnType<typeof showDialog>;
+    const finish = (value: "instances" | "series" | null): void => {
+      if (settled) return;
+      settled = true;
+      handle.close();
+      resolve(value);
+    };
+    const body = el("div", { class: "confirm-body" });
+    body.append(
+      el("p", { text: `「${occurrence.summary}」属于重复系列。拖动到 ${formatDate(date)} 第 ${periodIndex} 节，要如何应用？` }),
+      el("ul", { class: "sync-warnings" }, [
+        el("li", { text: "仅此次：写入 RECURRENCE-ID 例外，系列其他发生保持不变。" }),
+        el("li", { text: "整个系列：平移该系列的全部发生，保留原 UID 与重复规则。" }),
+      ]),
+    );
+    const footer = el("div", { class: "dialog-actions" }, [
+      actionButton("取消", "secondary-button", () => finish(null)),
+      actionButton("整个系列", "secondary-button", () => finish("series")),
+      actionButton("仅此次", "primary-button", () => finish("instances")),
+    ]);
+    handle = showDialog({
+      title: "移动重复课程",
+      body,
+      footer,
+      onClose: () => {
+        if (!settled) {
+          settled = true;
+          resolve(null);
+        }
+      },
+    });
+  });
+}
+
+function handleOccurrenceDrop(occurrenceKey: string, date: string, periodIndex: number): void {
+  void (async () => {
+    const occurrence = currentProjection().occurrences.find((item) => item.key === occurrenceKey);
+    if (!occurrence) {
+      showToast("要移动的课程已不存在", "error");
+      return;
+    }
+    try {
+      planOccurrenceDrop(workspace.document, currentProjection(), occurrenceKey, date, periodIndex, "instances");
+      let scope: "instances" | "series" = "instances";
+      if (occurrence.recurring) {
+        const choice = await chooseMoveScope(occurrence, date, periodIndex);
+        if (!choice) return;
+        scope = choice;
+      }
+      const plan = planOccurrenceDrop(workspace.document, currentProjection(), occurrenceKey, date, periodIndex, scope);
+      if (plan.blocked.length > 0) {
+        showToast(plan.blocked[0]!, "error");
+        return;
+      }
+      if (plan.entries.length === 0) {
+        showToast(plan.warnings[0] ?? "课程位置没有变化", "error");
+        return;
+      }
+      selected = new Set([occurrenceKey]);
+      const count = workspace.timeEdit(plan, "拖动课程");
+      showToast(`已移动「${occurrence.summary}」到 ${formatDate(date)} 第 ${periodIndex} 节${count > 0 ? "（可撤销）" : ""}`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), "error");
+    }
+  })();
 }
 
 function requestDelete(scope: "instance" | "series" = "instance"): void {
@@ -1055,6 +1130,29 @@ function saveWorkspaceFile(): void {
   }
 }
 
+async function snapshotCurrentSemester(): Promise<boolean> {
+  const current = workspace.document;
+  if (current.sources.length === 0) return true;
+  try {
+    await saveArchivedDocument(current);
+    return true;
+  } catch (error) {
+    showToast(`切换前保存当前学期失败：${describeStorageError(error)}`, "error");
+    return false;
+  }
+}
+
+async function switchToDocument(doc: CalendarDocument, label: string): Promise<void> {
+  if (!(await snapshotCurrentSemester())) throw new Error("当前学期未能保存，已取消切换");
+  workspace.replaceDocument(doc, label);
+  selected.clear();
+  expandedSeries.clear();
+  inspectorOpen = false;
+  week = currentWeek(doc);
+  viewMode = "week";
+  showToast(label);
+}
+
 function pickFiles(): void {
   fileInput.value = "";
   fileInput.click();
@@ -1102,6 +1200,7 @@ async function handlePrepared(result: PrepareResult): Promise<void> {
     if (!ok) {
       if (result.prepared.bundles.length === 0) return;
     } else {
+      if (!(await snapshotCurrentSemester())) return;
       workspace.replaceDocument(candidate, "打开工作区");
       selected.clear();
       expandedSeries.clear();
@@ -1422,6 +1521,14 @@ function bindEvents(): void {
   qs("#menu-save-workspace").addEventListener("click", () => {
     toggleMenu(false);
     saveWorkspaceFile();
+  });
+  qs("#menu-archive").addEventListener("click", () => {
+    toggleMenu(false);
+    openArchiveDialog({
+      current: () => workspace.document,
+      switchTo: switchToDocument,
+      renameCurrent: (title) => workspace.updateSettings({ title }),
+    });
   });
   qs("#menu-import").addEventListener("click", () => {
     toggleMenu(false);

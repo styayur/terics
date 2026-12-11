@@ -12,9 +12,10 @@ async function putStoredRecord(page: Page, record: Record<string, unknown>): Pro
   await page.evaluate(
     (value) =>
       new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open("terics-workbench", 1);
+        const open = indexedDB.open("terics-workbench", 2);
         open.onupgradeneeded = () => {
           if (!open.result.objectStoreNames.contains("workspace")) open.result.createObjectStore("workspace");
+        if (!open.result.objectStoreNames.contains("semesters")) open.result.createObjectStore("semesters");
         };
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
@@ -39,7 +40,7 @@ async function readStoredRecord(page: Page): Promise<Record<string, unknown> | u
   return page.evaluate(
     () =>
       new Promise<Record<string, unknown> | undefined>((resolve, reject) => {
-        const open = indexedDB.open("terics-workbench", 1);
+        const open = indexedDB.open("terics-workbench", 2);
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const database = open.result;
@@ -116,7 +117,8 @@ test.describe("compatibility and data protection", () => {
         sources: Array<{ originalText: string; backup?: { base64: string; fileName: string }; timetable?: unknown }>;
       };
     };
-    expect(saved.schema).toBe("terics.calendar.document/1");
+    expect(saved.schema).toBe("terics.calendar.document/2");
+    expect((saved.doc as { meta?: { workspaceId?: string } }).meta?.workspaceId).toMatch(/^ws-/);
     expect(saved.doc.groups).toHaveLength(6);
     expect(saved.doc.sources[0]?.originalText.length).toBe(35_787);
     expect(saved.doc.sources[0]?.backup?.fileName).toBe("terics_sample.csv");
@@ -160,10 +162,10 @@ test.describe("compatibility and data protection", () => {
     await expect(page.locator("#workbench-view")).toBeVisible();
     await expect(page.locator("#doc-meta")).toContainText("62 个发生事件");
     await expect(page.locator("#save-state")).toContainText("已保存");
-    await expect.poll(async () => (await readStoredRecord(page))?.schema).toBe("terics.calendar.document/1");
+    await expect.poll(async () => (await readStoredRecord(page))?.schema).toBe("terics.calendar.document/2");
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("#workbench-view")).toBeVisible();
-    expect((await readStoredRecord(page))?.schema).toBe("terics.calendar.document/1");
+    expect((await readStoredRecord(page))?.schema).toBe("terics.calendar.document/2");
     expect(errors).toEqual([]);
   });
 });

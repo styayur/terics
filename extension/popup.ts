@@ -7,6 +7,7 @@ import type { NormalizedTimetableV2 } from "../src/v2/types";
 import { inspectTimetableV2 } from "../src/v2/validate";
 import { createPendingHandoff, HANDOFF_STORAGE_KEY } from "../src/extension/handoff";
 import { detectCurrentTerm } from "./term";
+import { describeExtractFailure, incompletenessNote } from "./errors";
 
 const WEB_APP_URL = "https://styayur.github.io/terics/";
 const STORAGE_KEY = "tericsLastExtraction";
@@ -43,6 +44,14 @@ const academicYear = byId<HTMLInputElement>("academic-year");
 const termCode = byId<HTMLInputElement>("term-code");
 const termName = byId<HTMLInputElement>("term-name");
 const extractButton = byId<HTMLButtonElement>("extract-button");
+const versionLabel = byId<HTMLElement>("version-label");
+const infoTrigger = byId<HTMLButtonElement>("info-trigger");
+const infoDialog = byId<HTMLDialogElement>("info-dialog");
+const infoClose = byId<HTMLButtonElement>("info-close");
+const infoResult = byId<HTMLElement>("info-result");
+const versionDetail = byId<HTMLElement>("version-detail");
+const updateCheck = byId<HTMLButtonElement>("update-check");
+const updateStatus = byId<HTMLElement>("update-status");
 const resultPanel = byId<HTMLElement>("result");
 const resultTitle = byId<HTMLElement>("result-title");
 const validationBadge = byId<HTMLElement>("validation-badge");
@@ -51,6 +60,8 @@ const meetingCount = byId<HTMLElement>("meeting-count");
 const eventCount = byId<HTMLElement>("event-count");
 const conflictCount = byId<HTMLElement>("conflict-count");
 const warningList = byId<HTMLDivElement>("warning-list");
+const resultNote = byId<HTMLElement>("result-note");
+const ackText = byId<HTMLElement>("ack-text");
 const provenanceLine = byId<HTMLElement>("provenance-line");
 const weekLabel = byId<HTMLElement>("week-label");
 const weekRuler = byId<HTMLDivElement>("week-ruler");
@@ -76,7 +87,7 @@ function termSummary(term: { academicYear?: string; termName?: string; semesterS
     .join(" · ");
 }
 
-function setStatus(kind: "idle" | "working" | "success" | "error", text: string): void {
+function setStatus(kind: "idle" | "working" | "success" | "warning" | "error", text: string): void {
   status.dataset.kind = kind;
   status.textContent = text;
 }
@@ -113,9 +124,12 @@ function downloadCurrentJson(): boolean {
 }
 
 async function refreshDownloadState(): Promise<void> {
+  const statusValue = currentTimetable?.validation.status;
+  const needsAck = currentConflictCount > 0 || statusValue === "partial";
+  const usable = Boolean(currentTimetable) && currentEventCount > 0 && statusValue !== "failed";
   jsonButton.disabled = !currentTimetable;
-  icsButton.disabled = !currentTimetable || (currentConflictCount > 0 && !conflictAck.checked);
-  webButton.disabled = !currentTimetable;
+  icsButton.disabled = !usable || (needsAck && !conflictAck.checked);
+  webButton.disabled = !usable || (needsAck && !conflictAck.checked);
 }
 
 function weekDateLabel(week: number): string {
@@ -233,7 +247,9 @@ async function renderTimetable(timetable: NormalizedTimetableV2, descriptorLabel
   currentConflictCount = build.conflicts.length;
   resultPanel.hidden = false;
   resultTitle.textContent = descriptorLabel || currentTimetable.source.schoolName || currentTimetable.source.adapterId;
-  validationBadge.textContent = currentTimetable.validation.status.toUpperCase();
+  validationBadge.textContent =
+    { verified: "已验证", partial: "部分解析", failed: "不完整" }[currentTimetable.validation.status] ??
+    currentTimetable.validation.status.toUpperCase();
   validationBadge.dataset.status = currentTimetable.validation.status;
   courseCount.textContent = String(currentTimetable.courses.length);
   meetingCount.textContent = String(currentTimetable.validation.completeness.meetingCount);
@@ -258,22 +274,54 @@ async function renderTimetable(timetable: NormalizedTimetableV2, descriptorLabel
   ].join(" · ");
   termHint.textContent = `当前学期 · ${termSummary(currentTimetable.term)}`;
   renderWeekBoard();
-  if (build.issues.some((issue) => issue.severity === "error")) {
-    showError(build.issues.filter((issue) => issue.severity === "error").map((issue) => issue.message).join("\n"));
-  } else {
-    clearError();
-  }
-  ackRow.hidden = currentConflictCount === 0;
+  const needsAck = currentConflictCount > 0 || currentTimetable.validation.status === "partial";
+  ackRow.hidden = !needsAck;
+  ackText.textContent =
+    currentTimetable.validation.status === "partial" && currentConflictCount > 0
+      ? "我已检查冲突与缺失字段，仍允许继续"
+      : currentTimetable.validation.status === "partial"
+        ? "我已检查缺失字段，仍允许继续"
+        : "我已检查时间冲突，仍允许继续";
   conflictAck.checked = false;
+  const buildErrors = build.issues.filter((issue) => issue.severity === "error").map((issue) => issue.message);
+  const note = incompletenessNote({
+    validationStatus: currentTimetable.validation.status,
+    eventCount: currentEventCount,
+    conflictCount: currentConflictCount,
+  });
+  resultNote.textContent = note ?? "";
+  resultNote.hidden = !note;
+  infoResult.textContent = `${currentTimetable.courses.length} 门课程 · ${currentEventCount} 个事件 · ${currentConflictCount} 个冲突 · ${validationBadge.textContent}`;
+  if (buildErrors.length > 0) showError(buildErrors.join("\n"));
+  else if (note && (currentEventCount === 0 || currentTimetable.validation.status === "failed")) showError(note);
+  else clearError();
   await refreshDownloadState();
 }
 
 async function loadActiveTab(): Promise<void> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  currentTab = tab ?? null;
-  pageLabel.textContent = tab?.url
-    ? `${tab.title ?? "当前页"} · ${new URL(tab.url).hostname}`
-    : "无法读取当前标签页";
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    currentTab = tab ?? null;
+    if (!tab?.url) {
+      pageLabel.textContent = "无法读取当前标签页";
+      setStatus("idle", "没有可读取的网页，请在教务课表页重试");
+      return;
+    }
+    let host = tab.url;
+    try {
+      host = new URL(tab.url).hostname;
+    } catch {
+      host = tab.url;
+    }
+    pageLabel.textContent = `${tab.title ?? "当前页"} · ${host}`;
+    if (!/^https?:\/\//i.test(tab.url)) {
+      setStatus("idle", "当前页不是可提取的网页，请打开教务课表页面");
+    }
+  } catch (error) {
+    currentTab = null;
+    pageLabel.textContent = "无法读取当前标签页";
+    setStatus("error", error instanceof Error ? error.message : String(error));
+  }
 }
 
 function readSemester() {
@@ -304,6 +352,7 @@ async function extract(): Promise<void> {
   currentTimetable = null;
   extractButton.disabled = true;
   setStatus("working", "正在检测并执行只读提取…");
+  let failureCode: string | undefined;
   try {
     const semester = readSemester();
     if (!currentTab?.id) throw new Error("没有可用的活动标签页");
@@ -314,6 +363,7 @@ async function extract(): Promise<void> {
       preferredAdapterId: adapterSelect.value || undefined,
     })) as ExtractResponse;
     if (!response?.ok || !response.timetable) {
+      failureCode = response?.code;
       throw new Error(response?.error || "提取失败");
     }
     currentTimetable = response.timetable;
@@ -325,14 +375,28 @@ async function extract(): Promise<void> {
     teachingWeeks.value = String(currentTimetable.term.teachingWeeks);
     await renderTimetable(currentTimetable, response.detection?.schoolName);
     await chrome.storage.local.set({ [STORAGE_KEY]: currentTimetable });
-    setStatus(
-      "success",
-      `已提取当前学期 · ${response.detection?.adapterId ?? currentTimetable.source.adapterId} · 置信度 ${Math.round((response.detection?.confidence ?? 1) * 100)}%`,
-    );
+    const statusValue = currentTimetable.validation.status;
+    if (currentEventCount === 0) {
+      setStatus("error", "未发现可导出的课程事件，已禁用日历导出");
+    } else if (statusValue === "failed") {
+      setStatus("error", "提取结果不完整，已禁用日历导出");
+    } else if (statusValue === "partial" || currentConflictCount > 0) {
+      setStatus("warning", `提取完成 · ${response.detection?.adapterId ?? currentTimetable.source.adapterId} · 需确认不完整项`);
+    } else {
+      setStatus(
+        "success",
+        `已提取当前学期 · ${response.detection?.adapterId ?? currentTimetable.source.adapterId} · 置信度 ${Math.round((response.detection?.confidence ?? 1) * 100)}%`,
+      );
+    }
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    setStatus("error", "提取失败");
-    showError(message);
+    const failure = describeExtractFailure({
+      code: failureCode,
+      message: error instanceof Error ? error.message : String(error),
+      tabUrl: currentTab?.url,
+    });
+    setStatus("error", failure.title);
+    showError(`${failure.title}
+${failure.detail}`);
   } finally {
     extractButton.disabled = false;
   }
@@ -354,7 +418,10 @@ async function loadStored(): Promise<void> {
   termCode.value = value.term.termCode;
   termName.value = value.term.termName;
   await renderTimetable(value);
-  setStatus("success", "已恢复上次本地提取");
+  if (currentEventCount === 0) setStatus("error", "上次提取没有可导出的课程事件");
+  else if (value.validation.status === "failed") setStatus("error", "上次提取结果不完整，已禁用日历导出");
+  else if (value.validation.status === "partial" || currentConflictCount > 0) setStatus("warning", "已恢复上次提取，需确认不完整项");
+  else setStatus("success", "已恢复上次本地提取");
 }
 
 async function clearLocalData(): Promise<void> {
@@ -365,10 +432,38 @@ async function clearLocalData(): Promise<void> {
   weekRuler.replaceChildren();
   weekAgenda.replaceChildren();
   clearError();
+  infoResult.textContent = "尚未提取。";
   setStatus("idle", "本地数据已清除");
 }
 
+async function checkForUpdates(): Promise<void> {
+  updateStatus.textContent = "正在检查…";
+  try {
+    if (typeof chrome.runtime.requestUpdateCheck !== "function") throw new Error("当前浏览器不支持更新检查");
+    const result = await new Promise<{ status: string; version?: string }>((resolve, reject) => {
+      chrome.runtime.requestUpdateCheck((status, details) => {
+        const error = chrome.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve({ status: String(status), version: details?.version });
+      });
+    });
+    if (result.status === "update_available") {
+      updateStatus.textContent = `发现新版本${result.version ? ` ${result.version}` : ""}；请从发布页或扩展商店更新。`;
+    } else if (result.status === "no_update") {
+      updateStatus.textContent = "当前未发现更新。商店安装版本会自动更新；开发者模式安装需重新加载扩展目录。";
+    } else {
+      updateStatus.textContent = "更新检查过于频繁，请稍后再试。";
+    }
+  } catch (error) {
+    updateStatus.textContent = `无法自动检查：${error instanceof Error ? error.message : String(error)}。开发者模式安装不会自动更新，请重新加载扩展目录或查看发布页。`;
+  }
+}
+
 async function init(): Promise<void> {
+  const manifest = chrome.runtime.getManifest();
+  const version = manifest.version_name ?? manifest.version;
+  versionLabel.textContent = `v${version}`;
+  versionDetail.textContent = `v${version} · Manifest V${manifest.manifest_version} · 权限 ${(manifest.permissions ?? []).join(" / ")}`;
   const detected = detectCurrentTerm();
   academicYear.value = detected.academicYear;
   termCode.value = detected.termCode;
@@ -427,4 +522,10 @@ webButton.addEventListener("click", async () => {
   }
 });
 clearButton.addEventListener("click", () => void clearLocalData());
+updateCheck.addEventListener("click", () => void checkForUpdates());
+infoTrigger.addEventListener("click", () => infoDialog.showModal());
+infoClose.addEventListener("click", () => infoDialog.close());
+infoDialog.addEventListener("click", (event) => {
+  if (event.target === infoDialog) infoDialog.close();
+});
 void init();

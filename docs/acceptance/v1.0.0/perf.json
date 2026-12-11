@@ -1,0 +1,101 @@
+{
+ "baseline": {
+  "file": "perf-v0.8.0.json",
+  "note": "same machine, same fixtures, 7 cold runs; single sample/stress/edit pass"
+ },
+ "current": {
+  "files": [
+   "perf-v1.0.0.json",
+   "perf-v1.0.0-run-2.json",
+   "perf-v1.0.0-run-3.json",
+   "perf-v1.0.0-run-4.json",
+   "perf-v1.0.0-run-5.json"
+  ],
+  "note": "5 independent runs; cold values pooled from 35 page loads; full summary in perf-v1.0.0-runs.json"
+ },
+ "gates": {
+  "medianMax": 1.15,
+  "p95Max": 1.2
+ },
+ "medianComparison": {
+  "coldEmptyVisible": {
+   "baseline": 79,
+   "current": 52,
+   "ratio": 0.658
+  },
+  "samplePreview": {
+   "baseline": 78,
+   "current": 50,
+   "ratio": 0.641
+  },
+  "sampleApply": {
+   "baseline": 128,
+   "current": 85,
+   "ratio": 0.664
+  },
+  "stressPreview": {
+   "baseline": 407,
+   "current": 266,
+   "ratio": 0.654
+  },
+  "stressApply": {
+   "baseline": 489,
+   "current": 417,
+   "ratio": 0.853
+  },
+  "undo": {
+   "baseline": 45,
+   "current": 47,
+   "ratio": 1.044
+  },
+  "redo": {
+   "baseline": 46,
+   "current": 47,
+   "ratio": 1.022
+  }
+ },
+ "p95Comparison": {
+  "coldEmptyVisible": {
+   "baselineMedian": 79,
+   "currentP95": 64,
+   "ratioToBaselineMedian": 0.81
+  },
+  "samplePreview": {
+   "baselineMedian": 78,
+   "currentP95": 53,
+   "ratioToBaselineMedian": 0.679
+  },
+  "sampleApply": {
+   "baselineMedian": 128,
+   "currentP95": 108,
+   "ratioToBaselineMedian": 0.844
+  },
+  "stressPreview": {
+   "baselineMedian": 407,
+   "currentP95": 267,
+   "ratioToBaselineMedian": 0.656
+  },
+  "stressApply": {
+   "baselineMedian": 489,
+   "currentP95": 465,
+   "ratioToBaselineMedian": 0.951
+  },
+  "undo": {
+   "baselineMedian": 45,
+   "currentP95": 51,
+   "ratioToBaselineMedian": 1.133
+  },
+  "redo": {
+   "baselineMedian": 46,
+   "currentP95": 55,
+   "ratioToBaselineMedian": 1.196
+  }
+ },
+ "memory": {
+  "baselineAfterStressMB": 56.4,
+  "currentAfterStressMB": 56,
+  "currentAfterCyclesMB": 7,
+  "note": "No monotonic growth observed across cycles; heaps return near cold baseline after each cycle."
+ },
+ "result": "PASS"
+}

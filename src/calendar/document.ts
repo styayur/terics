@@ -30,8 +30,23 @@ export function defaultSettings(): DocumentSettings {
   };
 }
 
-export function createEmptyDocument(settings: DocumentSettings = defaultSettings()): CalendarDocument {
-  return { schema: CALENDAR_DOCUMENT_SCHEMA, revision: 0, settings, sources: [], groups: [] };
+export function createEmptyDocument(settings: DocumentSettings = defaultSettings(), now = new Date()): CalendarDocument {
+  return {
+    schema: CALENDAR_DOCUMENT_SCHEMA,
+    revision: 0,
+    meta: { createdAt: now.toISOString(), workspaceId: newWorkspaceId(now) },
+    settings,
+    sources: [],
+    groups: [],
+  };
+}
+
+export function newWorkspaceId(now = new Date()): string {
+  const bytes = new Uint8Array(8);
+  if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `ws-${now.getTime().toString(36)}-${token}`;
 }
 
 export async function hashText(text: string): Promise<string> {

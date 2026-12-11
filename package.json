@@ -1,6 +1,6 @@
 {
   "name": "terics",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Local-first university timetable workbench for Chinese SIS platforms and standard ICS",

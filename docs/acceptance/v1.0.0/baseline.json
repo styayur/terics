@@ -1,0 +1,116 @@
+{
+  "capturedAt": "2026-12-11",
+  "repository": {
+    "remote": "https://github.com/styayur/terics.git",
+    "branch": "main",
+    "head": "465e7027d33ee671099132737c15243a35152892",
+    "headSubject": "Record v0.8.0 public release verification evidence (#35)",
+    "worktree": "clean at capture",
+    "recentCommits": [
+      "465e702 Record v0.8.0 public release verification evidence (#35)",
+      "90d479d Make import E2E fresh contexts and handoff navigation origin-aware (#34)",
+      "a110761 Harden live Pages E2E and add dispatchable regression workflow (#33)",
+      "33a931d Release terics v0.8.0 — Cadence",
+      "5871838 Backfill rc.2 release hashes, Pages run and live evidence (#31)"
+    ]
+  },
+  "previousRelease": {
+    "version": "0.8.0",
+    "tag": "v0.8.0",
+    "tagType": "annotated",
+    "tagObject": "634ff463147850ff5743b95903e30b8ab18be776",
+    "targetCommit": "33a931de6776e869e887e8a7422e95afe64028bd",
+    "tagMessage": "terics v0.8.0 — Cadence",
+    "githubRelease": "https://github.com/styayur/terics/releases/tag/v0.8.0",
+    "isDraft": false,
+    "isPrerelease": false,
+    "evidence": "docs/acceptance/v0.8.0/public-release.json",
+    "publicVerification": "PASS on 2026-12-10, including asset digests, Pages byte identity and live 31/31 E2E"
+  },
+  "openWork": {
+    "issues": 0,
+    "pullRequests": 0,
+    "observedAt": "2026-12-10",
+    "note": "No open issue or pull request was present when the v0.8.0 verification closed."
+  },
+  "versions": {
+    "package": "0.8.0",
+    "web": "0.8.0 (src/core/types.ts APP_VERSION)",
+    "extensionName": "0.8.0",
+    "extensionNumeric": "0.8.0.0",
+    "connectorRuntime": "0.8.0",
+    "pythonMetadata": "0.8.0 (python/terics/__init__.py)",
+    "pythonApp": "0.8.0 (python/terics/models.py)",
+    "documentSchema": "terics.calendar.document/1",
+    "prodIds": [
+      "PRODID:-//terics//Timetable Converter 0.8.0//ZH-CN",
+      "PRODID:-//terics//Course Workbench 0.8//ZH-CN",
+      "PRODID:-//terics//Timetable Bridge 0.8//ZH-CN",
+      "PRODID:-//terics//Timetable Bridge 0.5//ZH-CN (legacy Python exporter)"
+    ]
+  },
+  "baselineTests": {
+    "vitest": "164 passed / 29 files",
+    "playwrightLocal": "31 passed",
+    "pytest": "27 passed in 12.74s",
+    "ruff": "pass",
+    "compileall": "pass",
+    "consistency": "6 fixtures / 318 events",
+    "npmAudit": "0 vulnerabilities after one registry TLS retry",
+    "npmLicenses": "pass",
+    "pythonLicenses": "17 distributions, pass",
+    "dependencySecuritySelfTest": "pass"
+  },
+  "dependencies": {
+    "runtime": {
+      "dompurify": "^3.5.1",
+      "fflate": "^0.8.3",
+      "papaparse": "^5.7.1",
+      "read-excel-file": "^9.3.20"
+    },
+    "devCount": 17,
+    "lockfileVersion": 3,
+    "nodeEngine": ">=22.12",
+    "picomatch": "4.0.7 dev-only with integrity-bound local GHSA-fc5q-39xc-vjpf backport"
+  },
+  "storage": {
+    "database": "terics-workbench",
+    "version": 1,
+    "stores": ["workspace"],
+    "currentKey": "current",
+    "documentLimit": "24 MiB",
+    "sourceLimit": 8,
+    "componentLimit": 20000,
+    "occurrenceLimit": 12000
+  },
+  "workflows": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/pages.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/live.yml",
+    ".github/workflows/native-automerge.yml"
+  ],
+  "performanceBaseline": {
+    "environment": "Same Windows host, local Vite preview at 127.0.0.1:4173, Chromium via Playwright, 7 cold runs",
+    "raw": "docs/acceptance/v1.0.0/perf-v0.8.0.json",
+    "coldEmptyVisibleMedianMs": 79,
+    "samplePreviewMs": 78,
+    "sampleApplyMs": 128,
+    "stressPreviewMs": 407,
+    "stressApplyMs": 489,
+    "stressEvents": 3840,
+    "editInspectorMs": 3515,
+    "editCommitMs": 51,
+    "undoMedianMs": 45,
+    "redoMedianMs": 46,
+    "heapAfterStressMB": 56.4,
+    "heapAfterCyclesMB": 8.1,
+    "note": "The prior docs/acceptance/v0.8.0/perf.json recorded faster absolute numbers on an earlier run; v1.0.0 gates compare only against this same-environment capture."
+  },
+  "knownBoundaries": {
+    "googleCalendarSync": "retired in v0.8.0 and remains OUT_OF_SCOPE",
+    "realWhutLogin": "HISTORICALLY_VERIFIED only; not re-executed with a real account",
+    "physicalMobileAndScreenReader": "not available in this environment",
+    "thirdPartyCalendarWebUi": "not available in this environment"
+  }
+}

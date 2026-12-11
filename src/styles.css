@@ -731,6 +731,11 @@ body.is-empty #import-button {
   border-bottom: 1px solid var(--line-soft);
 }
 
+.week-slot.drop-target {
+  background: #e6efe9;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
 .event-block {
   position: absolute;
   z-index: 2;
@@ -751,6 +756,18 @@ body.is-empty #import-button {
 
 .event-block:hover {
   background: #e6ede7;
+}
+
+.event-block[draggable="true"] {
+  cursor: grab;
+}
+
+.event-block[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.event-block.is-dragging {
+  opacity: 0.45;
 }
 
 .event-block.selected {
@@ -1655,6 +1672,120 @@ dialog#dialog-root:not([open]) {
     max-height: 92vh;
     margin: auto 0 0;
     border-radius: 12px 12px 0 0;
+  }
+}
+
+/* Semester archive */
+
+.archive-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 220px;
+}
+
+.archive-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.archive-status {
+  margin: 0;
+}
+
+.archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.archive-empty {
+  padding: 22px 12px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.archive-entry {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  background: #fbfcf9;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+}
+
+.archive-entry.is-archived {
+  background: #f3f5f1;
+  color: var(--muted);
+}
+
+.archive-entry-main {
+  min-width: 0;
+}
+
+.archive-entry-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.archive-entry-heading h3 {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.archive-meta {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.archive-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: none;
+}
+
+.archive-actions .quiet-button,
+.archive-actions .danger-text-button {
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.archive-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  background: var(--accent-soft);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.archive-badge.is-muted {
+  background: #e6e8e3;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .archive-entry {
+    flex-direction: column;
+  }
+
+  .archive-actions {
+    justify-content: flex-start;
   }
 }
 

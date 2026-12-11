@@ -11,6 +11,8 @@ export interface WeekHandlers {
   onOpen(occurrence: Occurrence): void;
   onContext(occurrence: Occurrence, event: MouseEvent): void;
   onWeekChange(week: number): void;
+  onDrop?(occurrenceKey: string, date: string, periodIndex: number): void;
+  onDropCancelled?(): void;
 }
 
 export interface WeekOptions {
@@ -152,12 +154,66 @@ export function renderWeek(
     );
   }
   body.append(axis);
+  const slotsByColumn: HTMLElement[][] = [];
   for (const column of dayColumns) {
+    const slots: HTMLElement[] = [];
     for (const period of periods) {
-      column.append(el("div", { class: "week-slot", attrs: { "aria-hidden": "true", "data-period": period.index } }));
+      const slot = el("div", { class: "week-slot", attrs: { "aria-hidden": "true", "data-period": period.index } });
+      slots.push(slot);
+      column.append(slot);
     }
+    slotsByColumn.push(slots);
     body.append(column);
   }
+
+  let activeDrag: string | null = null;
+  let dropHandled = false;
+  const clearDropMarkers = (): void => {
+    for (const slots of slotsByColumn) for (const slot of slots) slot.classList.remove("drop-target");
+  };
+  dayColumns.forEach((column, dayIndex) => {
+    const slots = slotsByColumn[dayIndex]!;
+    const targetFromEvent = (event: DragEvent): number | null => {
+      const rect = column.getBoundingClientRect();
+      if (rect.height === 0) return null;
+      const offset = Math.min(Math.max(0, event.clientY - rect.top), rect.height - 1);
+      return Math.min(periods.length - 1, Math.floor((offset / rect.height) * periods.length));
+    };
+    const isCourseDrag = (event: DragEvent): boolean => {
+      const types = Array.from(event.dataTransfer?.types ?? []);
+      if (types.includes("Files")) return false;
+      return Boolean(activeDrag) || types.includes("text/plain") || types.includes("application/x-terics-occurrence");
+    };
+    column.addEventListener("dragover", (event) => {
+      if (!isCourseDrag(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      const index = targetFromEvent(event);
+      if (index === null) return;
+      clearDropMarkers();
+      slots[index]?.classList.add("drop-target");
+    });
+    column.addEventListener("dragleave", (event) => {
+      const related = event.relatedTarget as Node | null;
+      if (related && column.contains(related)) return;
+      clearDropMarkers();
+    });
+    column.addEventListener("drop", (event) => {
+      if (!isCourseDrag(event)) return;
+      event.preventDefault();
+      const index = targetFromEvent(event);
+      const key =
+        activeDrag ||
+        event.dataTransfer?.getData("application/x-terics-occurrence") ||
+        event.dataTransfer?.getData("text/plain") ||
+        "";
+      clearDropMarkers();
+      const period = index === null ? undefined : periods[index];
+      if (!key || !period) return;
+      dropHandled = true;
+      handlers.onDrop?.(key, dates[dayIndex]!, period.index);
+    });
+  });
 
   const conflictKeys = new Set(projection.conflicts.flatMap((conflict) => conflict.keys));
   dates.forEach((date, dayIndex) => {
@@ -203,6 +259,27 @@ export function renderWeek(
         event.preventDefault();
         handlers.onContext(occurrence, event);
       });
+      if (occurrence.kind !== "cancelled") {
+        block.draggable = true;
+        block.setAttribute("draggable", "true");
+        block.addEventListener("dragstart", (event) => {
+          activeDrag = occurrence.key;
+          dropHandled = false;
+          block.classList.add("is-dragging");
+          if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("application/x-terics-occurrence", occurrence.key);
+            event.dataTransfer.setData("text/plain", occurrence.key);
+          }
+        });
+        block.addEventListener("dragend", () => {
+          block.classList.remove("is-dragging");
+          clearDropMarkers();
+          if (activeDrag && !dropHandled) handlers.onDropCancelled?.();
+          activeDrag = null;
+          dropHandled = false;
+        });
+      }
       column.append(block);
     }
     const chipList = chipLists[dayIndex]!;

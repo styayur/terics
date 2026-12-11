@@ -1,0 +1,146 @@
+{
+ "rawFiles": [
+  "docs/acceptance/v1.0.0/perf-v1.0.0.json",
+  "docs/acceptance/v1.0.0/perf-v1.0.0-run-2.json",
+  "docs/acceptance/v1.0.0/perf-v1.0.0-run-3.json",
+  "docs/acceptance/v1.0.0/perf-v1.0.0-run-4.json",
+  "docs/acceptance/v1.0.0/perf-v1.0.0-run-5.json"
+ ],
+ "summary": {
+  "environment": {
+   "platform": "Windows-11-10.0.26300-SP0",
+   "python": "3.15.2",
+   "runs": 5,
+   "coldRunsPerSample": 7
+  },
+  "cold": {
+   "emptyVisibleMs": {
+    "n": 35,
+    "median": 52,
+    "p95": 64,
+    "min": 49,
+    "max": 68
+   },
+   "firstPaint": {
+    "n": 35,
+    "median": 48,
+    "p95": 56,
+    "min": -1,
+    "max": 64
+   },
+   "firstContentfulPaint": {
+    "n": 35,
+    "median": 48,
+    "p95": 56,
+    "min": -1,
+    "max": 64
+   },
+   "loadEvent": {
+    "n": 35,
+    "median": 49,
+    "p95": 57,
+    "min": 44,
+    "max": 65
+   }
+  },
+  "sample": {
+   "preview": {
+    "n": 5,
+    "median": 50,
+    "p95": 53,
+    "min": 49,
+    "max": 53
+   },
+   "apply": {
+    "n": 5,
+    "median": 85,
+    "p95": 108,
+    "min": 78,
+    "max": 108
+   }
+  },
+  "stress": {
+   "preview": {
+    "n": 5,
+    "median": 266,
+    "p95": 267,
+    "min": 264,
+    "max": 267
+   },
+   "apply": {
+    "n": 5,
+    "median": 417,
+    "p95": 465,
+    "min": 389,
+    "max": 465
+   }
+  },
+  "edit": {
+   "batchMs": {
+    "n": 5,
+    "median": 3542,
+    "p95": 3561,
+    "min": 3529,
+    "max": 3561
+   },
+   "inspectorMs": {
+    "n": 5,
+    "median": 3483,
+    "p95": 3500,
+    "min": 3471,
+    "max": 3500
+   },
+   "dialogMs": {
+    "n": 5,
+    "median": 50,
+    "p95": 57,
+    "min": 49,
+    "max": 57
+   },
+   "commitMs": {
+    "n": 5,
+    "median": 51,
+    "p95": 59,
+    "min": 50,
+    "max": 59
+   }
+  },
+  "undo": {
+   "n": 50,
+   "median": 47,
+   "p95": 51,
+   "min": 30,
+   "max": 55
+  },
+  "redo": {
+   "n": 50,
+   "median": 47,
+   "p95": 55,
+   "min": 30,
+   "max": 55
+  },
+  "heap": {
+   "afterStressMB": {
+    "n": 5,
+    "median": 56,
+    "p95": 56,
+    "min": 56,
+    "max": 56.6
+   },
+   "afterCyclesMB": {
+    "n": 5,
+    "median": 7,
+    "p95": 8,
+    "min": 7.8,
+    "max": 8.2
+   },
+   "domAfterCycles": {
+    "n": 5,
+    "median": 812,
+    "p95": 812,
+    "min": 812,
+    "max": 812
+   }
+  }
+ }
+}

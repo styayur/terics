@@ -6,6 +6,8 @@
 - **Job:** bring the timetable in, verify it by teaching week, correct names/rooms/teachers/notes, and export a standards-compliant calendar.
 - **Feel:** a light working desk — paper, muted green, fine rules; local and quiet, not a SaaS dashboard.
 
+v1.0.0 (Equilibrium) keeps the same visual system and adds no permanent chrome: drag affordances appear only on course blocks, the archive is a single 学期档案 dialog with a compact list, and the extension moves version, JSON export, update check and local-data clearing into the circle **i** information center. Failure states are shown as short reasons next to the action they block, not as a new panel.
+
 v0.8 (Cadence) keeps the **document-first** stance. The home screen is one import action; the workbench is the teaching-week timetable. URL resolution, semester migration, period recompute, source restore and semester/period settings exist on demand, not as a permanent process sidebar. There is no calendar-sync surface.
 
 v0.7.0-rc.2 refined density: the empty state is a single centered import zone with one low-contrast format line, and the rest of the product lives behind the circle **i** (three native dialog tabs) and the 更多 menu.

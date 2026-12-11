@@ -1,4 +1,4 @@
-import { ICS_MAX_BYTES } from "../calendar/types";
+import { CALENDAR_DOCUMENT_SCHEMA, ICS_MAX_BYTES, LEGACY_CALENDAR_DOCUMENT_SCHEMA } from "../calendar/types";
 import { importIcsText, importTericsJsonText, importTimetableFile, type ImportOutcome } from "../calendar/import";
 import type { IncomingBundle } from "../calendar/merge";
 import { parseWorkspaceFile } from "../calendar/storage";
@@ -58,7 +58,7 @@ function friendlyError(error: unknown): string {
 function looksLikeWorkspace(text: string): boolean {
   try {
     const parsed = JSON.parse(text) as { schema?: unknown };
-    return parsed.schema === "terics.calendar.document/1";
+    return parsed.schema === CALENDAR_DOCUMENT_SCHEMA || parsed.schema === LEGACY_CALENDAR_DOCUMENT_SCHEMA;
   } catch {
     return false;
   }

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-APP_VERSION = "0.8.0"
+APP_VERSION = "1.0.0"
 TIMEZONE = "Asia/Shanghai"
 DEFAULT_MAX_WEEK = 30
 

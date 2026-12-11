@@ -35,6 +35,6 @@ test.describe("info dialog", () => {
     await expect(page.locator("#info-panel-workspace")).toContainText("csv-sample 课表");
     await expect(page.locator("#info-panel-workspace")).toContainText("62");
     await page.click("#info-tab-about");
-    await expect(page.locator("#info-panel-about")).toContainText("v0.8.0");
+    await expect(page.locator("#info-panel-about")).toContainText("v1.0.0");
   });
 });

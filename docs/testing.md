@@ -6,7 +6,7 @@ terics 不通过删除失败用例、跳过测试或伪造外部验收来通过�
 
 `PASS` · `FAIL` · `NOT_TESTED` · `HISTORICALLY_VERIFIED` · `OUT_OF_SCOPE`
 
-所有测试数据均为合成或脱敏 fixture。v0.8.0 起，发布门禁为项目内自动化工程验证 + 公开发行验证；真实学校账号、Google OAuth/Calendar 环境、物理设备与屏幕阅读器人工走查不再作为 Stable 阻塞项。
+所有测试数据均为合成或脱敏 fixture。v1.0.0 延续项目内自动化工程验证 + 公开发行验证；真实学校账号、第三方日历网页 UI、物理设备与屏幕阅读器人工走查不作为 Stable 阻塞项，并保持 `NOT_TESTED`/`HISTORICALLY_VERIFIED`，绝不改写为 `PASS`。
 
 ## 自动化命令
 
@@ -31,6 +31,27 @@ python main.pyw --smoke-test
 ```
 
 本机 Vitest 为 jsdom 环境，创建开销较大；完整套件使用 `--no-file-parallelism` 更稳定，避免 Windows 上 worker 启动超时。
+
+## v1.0.0 本地结果 — 2026-12-11
+
+| Suite | Result |
+|---|---|
+| TypeScript check | **passed** |
+| Vitest | **183 passed**（32 files；含拖动、边界、工作区兼容、扩展错误分类） |
+| Playwright Web E2E | **40 passed**（desktop Chromium；含拖动改课、学期档案、视觉/窄屏/移动端布局、键盘焦点、DOM 可访问性） |
+| Production build | **passed**（Vite 8.4.0） |
+| Python pytest | **27 passed** |
+| Ruff / compileall | **passed** |
+| Cross-language consistency | **6 fixtures / 318 events passed** |
+| Extension build/package/verify | **passed**（v1.0.0，6 files） |
+| Extension install + handoff (bundled Chromium) | **passed**；版本/信息中心/MV3 worker/handoff URL/外部领取/replay 拒绝 |
+| Extension install + handoff (branded Chrome 159 / Edge) | Chrome：`NOT_TESTED`（浏览器策略禁止命令行加载未打包扩展）；Edge：由 Windows CI job 验证 |
+| NPM / Python license audits | **passed**（197 npm packages / 17 Python distributions） |
+| Dependency security test | **passed**（0 known vulnerabilities） |
+| Performance/memory vs v0.8.0 | **PASS**；见 `docs/acceptance/v1.0.0/perf.json` |
+| Visual/a11y artifacts | desktop / narrow / mobile / archive dialog 截图 与 DOM 断言通过 |
+
+v1.0.0 新增覆盖：课程块拖动（standalone / instance / series、同位置拒绝、全天拒绝、取消块不可拖动）、跨年与午夜结束、闰日、跨来源重复 UID、学期档案保存/切换/重命名/归档/恢复/导出/删除、切换前自动保存、刷新后恢复、schema `/2` 与 `/1` 迁移、IDB v2 升级、扩展空结果/部分解析阻断、错误恢复路径、信息中心版本一致性。
 
 ## v0.8.0 本地结果 — 2026-12-10
 
