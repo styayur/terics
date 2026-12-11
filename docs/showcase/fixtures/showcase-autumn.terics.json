@@ -1,0 +1,295 @@
+{
+  "schemaVersion": "2.0",
+  "source": {
+    "kind": "extension",
+    "adapterId": "demo-university-file",
+    "adapterVersion": "1.0.0",
+    "schoolId": "demo-university",
+    "schoolName": "示例大学",
+    "platform": "Terics 演示数据",
+    "sourceUrl": "https://example.edu/timetable",
+    "extractedAt": "2026-08-20T02:00:00.000Z"
+  },
+  "term": {
+    "termId": "2026-2027-1",
+    "academicYear": "2026-2027",
+    "termCode": "1",
+    "termName": "2026 秋季课表",
+    "semesterStart": "2026-08-31",
+    "teachingWeeks": 20,
+    "timezone": "Asia/Shanghai",
+    "campus": "东湖校区",
+    "periodSchedules": [
+      {
+        "id": "demo-periods-autumn",
+        "label": "秋季作息",
+        "effectiveFrom": "2026-08-31",
+        "periods": [
+          { "index": 1, "start": "08:00", "end": "08:45" },
+          { "index": 2, "start": "08:55", "end": "09:40" },
+          { "index": 3, "start": "10:00", "end": "10:45" },
+          { "index": 4, "start": "10:55", "end": "11:40" },
+          { "index": 5, "start": "14:00", "end": "14:45" },
+          { "index": 6, "start": "14:55", "end": "15:40" },
+          { "index": 7, "start": "16:10", "end": "16:55" },
+          { "index": 8, "start": "17:05", "end": "17:50" },
+          { "index": 9, "start": "19:00", "end": "19:45" },
+          { "index": 10, "start": "19:55", "end": "20:40" },
+          { "index": 11, "start": "20:50", "end": "21:35" },
+          { "index": 12, "start": "21:45", "end": "22:30" }
+        ]
+      }
+    ]
+  },
+  "courses": [
+    {
+      "id": "course-math",
+      "name": "高等数学",
+      "category": "学科必修",
+      "credits": 5,
+      "teachingClass": "计算机 2501",
+      "meetings": [
+        {
+          "id": "meeting-math-mon",
+          "teacher": "林一舟",
+          "room": "教1-101",
+          "campus": "东湖校区",
+          "weekday": 1,
+          "startPeriod": 1,
+          "endPeriod": 2,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        },
+        {
+          "id": "meeting-math-wed",
+          "teacher": "林一舟",
+          "room": "教1-101",
+          "campus": "东湖校区",
+          "weekday": 3,
+          "startPeriod": 3,
+          "endPeriod": 4,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        }
+      ]
+    },
+    {
+      "id": "course-ds",
+      "name": "数据结构",
+      "category": "学科必修",
+      "credits": 4,
+      "teachingClass": "计算机 2501",
+      "meetings": [
+        {
+          "id": "meeting-ds-mon",
+          "teacher": "周慕青",
+          "room": "教3-204",
+          "campus": "东湖校区",
+          "weekday": 1,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        },
+        {
+          "id": "meeting-ds-thu",
+          "teacher": "周慕青",
+          "room": "教3-204",
+          "campus": "东湖校区",
+          "weekday": 4,
+          "startPeriod": 1,
+          "endPeriod": 2,
+          "weeks": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "2-16周"
+        }
+      ]
+    },
+    {
+      "id": "course-physics",
+      "name": "大学物理",
+      "category": "学科必修",
+      "credits": 4,
+      "teachingClass": "计算机 2501",
+      "meetings": [
+        {
+          "id": "meeting-physics-tue",
+          "teacher": "许言澈",
+          "room": "教2-305",
+          "campus": "东湖校区",
+          "weekday": 2,
+          "startPeriod": 1,
+          "endPeriod": 2,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        },
+        {
+          "id": "meeting-physics-fri",
+          "teacher": "许言澈",
+          "room": "教2-305",
+          "campus": "东湖校区",
+          "weekday": 5,
+          "startPeriod": 3,
+          "endPeriod": 4,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        }
+      ]
+    },
+    {
+      "id": "course-english",
+      "name": "英语听说",
+      "category": "公共必修",
+      "credits": 2,
+      "teachingClass": "英语 12 班",
+      "meetings": [
+        {
+          "id": "meeting-english-tue",
+          "teacher": "沈知微",
+          "room": "文科楼-302",
+          "campus": "东湖校区",
+          "weekday": 2,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        }
+      ]
+    },
+    {
+      "id": "course-programming",
+      "name": "程序设计实验",
+      "category": "学科必修",
+      "credits": 2,
+      "teachingClass": "计算机 2501",
+      "meetings": [
+        {
+          "id": "meeting-programming-wed",
+          "teacher": "顾行简",
+          "room": "实验楼-B203",
+          "campus": "东湖校区",
+          "weekday": 3,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "2-16周"
+        },
+        {
+          "id": "meeting-programming-fri",
+          "teacher": "顾行简",
+          "room": "实验楼-B203",
+          "campus": "东湖校区",
+          "weekday": 5,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "2-16周"
+        }
+      ]
+    },
+    {
+      "id": "course-probability",
+      "name": "概率论与数理统计",
+      "category": "学科必修",
+      "credits": 3,
+      "teachingClass": "计算机 2501",
+      "meetings": [
+        {
+          "id": "meeting-probability-thu",
+          "teacher": "宋清和",
+          "room": "教1-208",
+          "campus": "东湖校区",
+          "weekday": 4,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        },
+        {
+          "id": "meeting-probability-fri",
+          "teacher": "宋清和",
+          "room": "教1-208",
+          "campus": "东湖校区",
+          "weekday": 5,
+          "startPeriod": 1,
+          "endPeriod": 2,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        }
+      ]
+    },
+    {
+      "id": "course-pe",
+      "name": "体育（羽毛球）",
+      "category": "公共必修",
+      "credits": 1,
+      "teachingClass": "羽毛球 4 班",
+      "meetings": [
+        {
+          "id": "meeting-pe-thu",
+          "teacher": "韩劲松",
+          "room": "体育馆-2 号场",
+          "campus": "东湖校区",
+          "weekday": 4,
+          "startPeriod": 3,
+          "endPeriod": 4,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        }
+      ]
+    },
+    {
+      "id": "course-history",
+      "name": "中国近现代史纲要",
+      "category": "公共必修",
+      "credits": 3,
+      "teachingClass": "人文 06 班",
+      "meetings": [
+        {
+          "id": "meeting-history-wed",
+          "teacher": "方叙白",
+          "room": "文科楼-105",
+          "campus": "东湖校区",
+          "weekday": 3,
+          "startPeriod": 1,
+          "endPeriod": 2,
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "weekRule": "1-16周"
+        }
+      ]
+    }
+  ],
+  "overrides": [],
+  "metadata": {
+    "extractedAt": "2026-08-20T02:00:00.000Z",
+    "sourceKind": "extension",
+    "method": "api",
+    "sourceUrl": "https://example.edu/timetable",
+    "rawCount": 8,
+    "parsedCount": 8,
+    "skippedCount": 0,
+    "adapterId": "demo-university-file",
+    "adapterVersion": "1.0.0",
+    "schoolId": "demo-university",
+    "schoolName": "示例大学",
+    "platform": "Terics 演示数据",
+    "userNote": "虚构示例数据，不含任何真实学生或课程信息。"
+  },
+  "validation": {
+    "status": "verified",
+    "checks": [
+      { "id": "schema", "status": "pass", "message": "数据 Schema" },
+      { "id": "term", "status": "pass", "message": "学期上下文" },
+      { "id": "courses", "status": "pass", "message": "课程数量" }
+    ],
+    "completeness": {
+      "courseCount": 8,
+      "meetingCount": 13,
+      "missingTeacher": 0,
+      "missingRoom": 0,
+      "missingPeriods": 0,
+      "unknownWeekRules": 0,
+      "adjustmentDataAvailable": false
+    }
+  },
+  "warnings": ["这是虚构的示例课表，用于项目展示，不代表任何真实学校或学生。"]
+}
