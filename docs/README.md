@@ -1,9 +1,9 @@
 # terics 文档总览
 
 当前稳定版：`v1.0.0 — Equilibrium`（维护模式）。
-在线工作台：<https://styayur.github.io/terics/> · 返回 [README](../README.md)。
+在线工作台：<https://styayur.github.io/terics/> · 返回 [README](../README.zh-CN.md)。
 
-本页按读者组织文档。历史验收与发行说明全部保留，不因版本更新而删除或改写。
+历史版本见 [GitHub Releases](https://github.com/styayur/terics/releases)。
 
 ## 使用者
 
@@ -40,7 +40,6 @@
 | [v1.0.0 验收](v1.0.0-acceptance.md) | 当前稳定版验收证据 |
 | [v0.8.0 验收](v0.8.0-acceptance.md) · [WHUT 验收](whut-acceptance.md) | 历史证据，保留原始结论 |
 | [v1.0.0 发行说明](release-notes-v1.0.0.md) · [变更日志](../CHANGELOG.md) | 发行内容与历史 |
-| [展示层审计](showcase/audit.md) | README、元数据、品牌资产与截图的审计记录 |
 | [贡献指南](../CONTRIBUTING.md) · [安全政策](../SECURITY.md) | 提交、验证与漏洞报告 |
 
 ## 证据约定
