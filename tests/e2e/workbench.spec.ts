@@ -18,6 +18,8 @@ test.describe("workbench", () => {
     await expect(page.locator("#doc-title")).toHaveText("csv-sample 课表");
     await expect(page.locator("#doc-meta")).toContainText("1 个来源 · 62 个发生事件 · 6 个课程组");
     await expect(page.locator("#week-ruler .week-notch")).toHaveCount(20);
+    // The current teaching week can be empty late in the sample semester.
+    await page.locator("#week-ruler .week-notch.has-events").first().click();
     const blocks = page.locator("#week-host .event-block");
     await expect(blocks.first()).toBeVisible();
 
