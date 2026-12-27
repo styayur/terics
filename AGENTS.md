@@ -36,8 +36,7 @@ npm run build
 ```
 
 Authoritative CI entrypoints:
-- `.github/workflows/ci.yml` — CI
-- `.github/workflows/pages.yml` — Deploy GitHub Pages
+- `.github/workflows/ci.yml` — CI and verified Pages deployment
 - `.github/workflows/release.yml` — Release
 
 Platform-specific, real-device, signing, paid-provider and Windows-native tests must run on their appropriate runners. A Linux Codespace result is not evidence for those tests.
