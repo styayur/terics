@@ -14,6 +14,8 @@ test("keeps the mobile layout inside the viewport and exposes touch editing", as
   }));
   expect(widths.body).toBeLessThanOrEqual(widths.viewport);
 
+  // The current teaching week can be empty late in the sample semester.
+  await page.locator("#week-ruler .week-notch.has-events").first().tap();
   const block = page.locator("#week-host .event-block").first();
   await block.tap();
   await expect(page.locator("#selection-bar")).toBeVisible();
