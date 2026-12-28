@@ -35,7 +35,7 @@ jobs:
       - run: npm run build
       - name: Link the staged site to this source revision
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: styayur/portfolio-governance/actions/pages@7ee9c3edb9829c1c8d81e135580f819583f7d179
+        uses: styayur/pfgav/actions/pages@7ee9c3edb9829c1c8d81e135580f819583f7d179
         with:
           directory: dist
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
