@@ -18,6 +18,10 @@ jobs:
     env:
       TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
+      - name: Match the manual input to the workflow tag
+        env:
+          SELECTED: ${{ inputs.tag || github.ref_name }}
+        run: test "$GITHUB_REF" = "refs/tags/$SELECTED"
       - name: Validate existing tag syntax
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
@@ -74,6 +78,12 @@ jobs:
           sha256sum terics-web-${ASSET_VERSION}.zip terics-extension-${ASSET_VERSION}.zip terics-python-${ASSET_VERSION}.zip > SHA256SUMS.txt
           NOTES="docs/release-notes-${TAG}.md"
           if [ -f "../${NOTES}" ]; then cp "../${NOTES}" RELEASE_NOTES.md; else echo "See CHANGELOG for ${TAG}." > RELEASE_NOTES.md; fi
+      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          directory: release
+          inputs: |
+            package-lock.json
+            LICENSE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-bundle
@@ -84,11 +94,37 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-  publish:
+  provenance:
     needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-bundle
+          path: release
+      - run: mv release/RELEASE_NOTES.md "$RUNNER_TEMP/RELEASE_NOTES.md"
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: candidate
+          directory: release
+          checksums: SHA256SUMS.txt
+          workflow: release.yml
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: release/*
+          create-storage-record: false
+
+  publish:
+    needs: [release, provenance]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      attestations: read
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -96,6 +132,15 @@ jobs:
           path: release
       - working-directory: release
         run: sha256sum -c SHA256SUMS.txt
+      - run: mv release/RELEASE_NOTES.md "$RUNNER_TEMP/RELEASE_NOTES.md"
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: preflight
+          directory: release
+          checksums: SHA256SUMS.txt
+          workflow: release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -115,6 +160,14 @@ jobs:
               release/terics-python-${TAG_NAME}.zip \
               release/SHA256SUMS.txt \
               --title "terics ${TAG_NAME}" \
-              --notes-file release/RELEASE_NOTES.md \
+              --notes-file "$RUNNER_TEMP/RELEASE_NOTES.md" \
               ${PRERELEASE_FLAG} \
               --verify-tag
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: published
+          directory: release
+          checksums: SHA256SUMS.txt
+          workflow: release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
