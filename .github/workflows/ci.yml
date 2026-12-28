@@ -33,6 +33,11 @@ jobs:
       - run: npm run verify:extension
       - run: npm run audit:licenses
       - run: npm run build
+      - name: Link the staged site to this source revision
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: styayur/portfolio-governance/actions/pages@7ee9c3edb9829c1c8d81e135580f819583f7d179
+        with:
+          directory: dist
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
