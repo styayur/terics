@@ -1,5 +1,11 @@
 # Changelog
 
+## [v1.0.1](docs/release-notes-v1.0.1.md) — Maintenance
+
+- The Python CLI help warns that an existing ICS destination is overwritten. It explains how v2 JSON supplies the calendar title and semester start, and how to convert legacy binary XLS files.
+- The packaged guides distinguish a workspace backup from a timetable transfer. The extension installation guide points to the stable release and its checksums.
+- The browser tests use a fixed sample semester. The package formats, browser permissions and calendar export behavior are unchanged.
+
 ## v1.0.0 — 2026-12-11
 
 Equilibrium is the long-term stable baseline. This release closes the local editing loop with direct course-block drag, multi-semester archives and a leaner extension information architecture, then enters maintenance mode.

@@ -28,10 +28,10 @@
 
 ## 选择客户端
 
-[v1.0.0](https://github.com/styayur/terics/releases/tag/v1.0.0) 已进入[维护模式](docs/maintenance.md)。下载页提供 SHA256SUMS.txt。
+Terics 已进入[维护模式](docs/maintenance.md)。请[下载最新稳定版](https://github.com/styayur/terics/releases/latest)，并按 `SHA256SUMS.txt` 核对 ZIP 文件。[v1.0.0](https://github.com/styayur/terics/releases/tag/v1.0.0) 仍是维护基线。
 
 - **网页工作台**已在桌面 Chromium 验证，也可下载离线包。
-- **[浏览器扩展](docs/browser-extension.md)** 仅在点击后读取当前标签页，使用 `activeTab`、`scripting` 和 `storage` 权限。已在 Windows 验证 Edge 加载，本版未实测 Chrome 品牌版。真实提取仅验证了 WHUT 2026–2027-1 页面布局。
+- **[浏览器扩展](docs/browser-extension.md)** 仅在点击后读取当前标签页，使用 `activeTab`、`scripting` 和 `storage` 权限。已在 Windows 验证 Edge 加载。该项检查不涵盖 Chrome 品牌版。真实提取仅验证了 WHUT 2026–2027-1 页面布局。
 - **[桌面端](docs/desktop.md)** 在 Windows 10/11 上使用 Python 3.12 从源码运行，无签名可执行文件。
 
 处理真实课表前请阅读[兼容性](docs/compatibility.md)、[隐私说明](docs/privacy.md)和[威胁模型](docs/threat-model.md)。

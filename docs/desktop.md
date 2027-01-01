@@ -52,6 +52,10 @@ $env:PYTHONPATH = "python"
 python -m terics.cli timetable.xlsx --start 2026-08-31 -o timetable.ics
 ```
 
+Before running the command, choose a new output filename or back up the existing file. The CLI replaces the destination without asking. If you omit `-o`, it uses the input path with the extension changed to `.ics`.
+
+For a terics v2 JSON file the title and semester start come from the file. The `--title` and `--start` options apply to CSV, HTML and XLSX inputs. Convert a binary XLS file to XLSX or CSV first.
+
 ## Packaging status
 
 `main.pyw` and the source ZIP are the supported Python deliverables. A PyInstaller executable is not included because no signed/tested Windows binary was produced for this release.
