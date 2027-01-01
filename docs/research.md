@@ -29,7 +29,7 @@ GitHub Star 总数：408（通过 GitHub API 分页读取）
 
 ## 3. 可复用结论
 
-1. 不直接复制任何参考项目代码。项目从零实现 TypeScript 与 Python 两套核心，避免 GPL 传染、无许可证风险和不一致运行时。
+1. 不直接复制任何参考项目代码。项目分别用 TypeScript 和 Python 实现解析核心。评估参考项目时，先核对复用许可和运行环境。未声明许可的仓库只用于了解公开行为。
 2. 学习到的可靠规则包括：
    - 扩展名不可信，`.xls` 经常实际是 HTML；
    - 周次必须按段解析单双周，并保留不连续周次；
@@ -54,6 +54,8 @@ v0.1.0 文件导入支持三类 Adapter；v0.5.0 在此基础上增加 SIS Conne
 
 
 ## 5. v0.5.0 追加协议与官方文档审计（2026-11-05）
+
+以下记录限于 v0.5.0 候选版和次日的学校验收。自 v0.8.0 起，[Google Calendar 直连已退役](google-calendar.md)。如需导入其他日历，请在工作台导出 ICS 文件。
 
 ### 新增参考结论
 
@@ -93,6 +95,6 @@ v0.1.0 文件导入支持三类 Adapter；v0.5.0 在此基础上增加 SIS Conne
 
 ## Live WHUT closeout (2026-11-06)
 
-The final WHUT implementation was derived from the current authenticated frontend request chain, not from the earlier `cxxszhxqkb.do`/`jcjcx.do` fallback assumptions. The observed current endpoints are `currentUser.do`, `student/getSections.do` and `student/getMyScheduleDetail.do`. The old public research remained useful only as background; the accepted behavior and field mapping now come from the live 2026-2027-1 response and a 42/42 visible timetable comparison.
+The v0.5.0 adapter followed the requests observed after sign-in on 6 November 2026. Those endpoints were `currentUser.do`, `student/getSections.do` and `student/getMyScheduleDetail.do`. The old public research remained useful only as background; the accepted behavior and field mapping now come from the live 2026-2027-1 response and a 42/42 visible timetable comparison.
 
 No GPL or unlicensed source code was copied during this closeout.

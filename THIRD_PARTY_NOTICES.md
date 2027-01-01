@@ -37,7 +37,7 @@ terics is MIT licensed. This file records third-party dependencies and redistrib
 | `icalendar` | BSD-2-Clause | Independent Python ICS verification |
 | `ruff` | MIT | Python lint |
 
-Exact versions are recorded in `package-lock.json` and `python/pyproject.toml`. `npm run audit:licenses` and `scripts/audit_python_licenses.py` perform allow-list checks in CI.
+For exact npm versions, see [package-lock.json](package-lock.json). The [Python project file](python/pyproject.toml) specifies supported version ranges. Run `python -m pip list` in the environment used for a build to see the installed versions. In CI, `npm run audit:licenses` checks the lockfile and `scripts/audit_python_licenses.py` checks the installed Python distributions. These checks look for recognized license terms in package metadata.
 
 ## Public test fixtures from WakeUp Schedule
 
