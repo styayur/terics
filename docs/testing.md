@@ -10,7 +10,15 @@ terics 不通过删除失败用例、跳过测试或伪造外部验收来通过�
 
 ## 自动化命令
 
+在 Windows 上准备 Node.js 22.12 或更高版本及带 Tkinter 的 Python 3.12。从仓库根目录打开 PowerShell，在同一窗口中运行以下命令。已有虚拟环境时可跳过创建步骤。
+
 ```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+python -m playwright install chromium
+$env:PYTHONPATH = "python"
+
 npm ci
 npm run check
 npm test
@@ -148,7 +156,7 @@ v0.8.0 新增覆盖：单次 `RECURRENCE-ID` 例外、整系列平移、`EXDATE`
 
 ## 线上 Pages 回归
 
-发布后以 `PLAYWRIGHT_BASE_URL=https://styayur.github.io/terics/ npx playwright test` 对 GitHub Pages 运行同一套 Chromium E2E，也可通过 GitHub Actions 的 `Live Pages regression`（`workflow_dispatch`）在干净 runner 上执行。`playwright.config.ts` 在该变量存在时跳过本地构建与 webServer；`gotoApp` 与同源断言基于实际页面地址，因此同一套用例既能跑本地 `127.0.0.1:4173`，也能跑 Pages 子路径。远程模式使用 90 秒测试 / 20 秒断言超时以容忍公网延迟，本地保持 30 秒 / 5 秒。线上回归覆盖应用功能与“无外部请求”，但不是第三方日历、物理设备或屏幕阅读器人工验收。
+发布后以 `PLAYWRIGHT_BASE_URL=https://styayur.github.io/terics/ npx playwright test` 对 GitHub Pages 运行同一套 Chromium E2E，也可通过 GitHub Actions 的 `Live Pages regression`（`workflow_dispatch`）在干净 runner 上执行。`playwright.config.ts` 在目标地址不以 `http://127.0.0.1:4173` 开头时跳过本地构建与 webServer；`gotoApp` 与同源断言基于实际页面地址，因此同一套用例既能跑本地 `127.0.0.1:4173`，也能跑 Pages 子路径。远程模式使用 90 秒测试 / 20 秒断言超时以容忍公网延迟，本地保持 30 秒 / 5 秒。线上回归覆盖应用功能与“无外部请求”，但不是第三方日历、物理设备或屏幕阅读器人工验收。
 
 ## 外部验收状态
 

@@ -6,8 +6,8 @@ Web 端从“URL-first 转换器”重做为**课表优先、本地优先的 ICS
 
 - **Web**：<https://styayur.github.io/terics/>
 - **Repository**：<https://github.com/styayur/terics>
-- **完整变更**：[CHANGELOG](../CHANGELOG.md)
-- **验收报告**：[v0.7.0-acceptance](v0.7.0-acceptance.md)
+- **完整变更**：[CHANGELOG](https://github.com/styayur/terics/blob/v0.7.0-rc.1/CHANGELOG.md)
+- **验收报告**：[v0.7.0-acceptance](https://github.com/styayur/terics/blob/v0.7.0-rc.1/docs/v0.7.0-acceptance.md)
 
 ## 亮点
 

@@ -47,7 +47,7 @@ See [compatibility.md](compatibility.md), [support-matrix.md](support-matrix.md)
 - `terics-web-v1.0.0.zip` — static Web build
 - `terics-extension-v1.0.0.zip` — unpacked MV3 extension for Chrome/Edge
 - `terics-python-v1.0.0.zip` — Python source desktop app
-- `SHA256SUMS.txt` — SHA-256 for every asset
+- `SHA256SUMS.txt` — SHA-256 checksums for the three ZIP files
 
 ## Verification
 

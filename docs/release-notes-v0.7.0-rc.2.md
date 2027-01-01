@@ -6,8 +6,8 @@ Release Candidate · 2026-12-06
 
 - **Web**：<https://styayur.github.io/terics/>
 - **Repository**：<https://github.com/styayur/terics>
-- **完整变更**：[CHANGELOG](../CHANGELOG.md)
-- **验收报告**：[v0.7.0-rc.2-acceptance](v0.7.0-rc.2-acceptance.md)
+- **完整变更**：[CHANGELOG](https://github.com/styayur/terics/blob/v0.7.0-rc.2/CHANGELOG.md)
+- **验收报告**：[v0.7.0-rc.2-acceptance](https://github.com/styayur/terics/blob/v0.7.0-rc.2/docs/v0.7.0-rc.2-acceptance.md)
 
 ## 变更亮点
 
