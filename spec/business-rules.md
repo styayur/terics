@@ -1,6 +1,6 @@
 # terics 业务规则规范 v1.0
 
-本文件是 Web TypeScript 实现与 Python 实现的共享行为规范。两端必须对同一输入、同一学期日期和同一节次表生成相同的事件集合与 UID。JSON Schema 见 `schema/timetable.schema.json`。
+本文件是 Web TypeScript 实现与 Python 实现的共享行为规范。两端必须对同一输入、同一学期日期和同一节次表生成相同的事件集合与 UID。校验旧版数据时使用 [v1 Schema](../schema/timetable.schema.json)。校验 `.terics.json` 时使用 [v2 Schema](../schema/timetable-v2.schema.json)。
 
 ## 1. 处理流程
 
@@ -122,7 +122,7 @@ uid = "terics-" + first32(hex(SHA-256(UTF-8(key)))) + "@terics"
 - 同一课程、日期、节次在重复生成时 UID 相同。
 - 修改节次钟点时间不改变 UID，因此重新导入时可更新同一事件。
 - 课程顺序变化不改变 UID。
-- 不同教师或地点视为不同事件身份。
+- 第 6 节按教师和地点区分课程记录。生成事件时，如果来源锚点、日期和节次都相同，单独更改教师或地点不会产生新的 UID。
 - UID 不含中文原文，避免部分日历客户端转义差异。
 
 ## 8. 冲突检测
@@ -189,7 +189,8 @@ V2 事件展开必须应用：
 ### V2 UID
 
 ```text
-sha256(termId U+001F courseId U+001F meetingId U+001F date U+001F startPeriod U+001F endPeriod)
+key = termId U+001F courseId U+001F meetingId U+001F date U+001F startPeriod U+001F endPeriod
+uid = "terics-" + first32(hex(SHA-256(UTF-8(key)))) + "@terics"
 ```
 
 UID 不得包含课程显示名、教师或教室。
