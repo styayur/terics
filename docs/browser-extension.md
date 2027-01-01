@@ -19,7 +19,7 @@ There are no `host_permissions`, no `<all_urls>`, no cookie permission and no re
 
 ## Install from Release
 
-1. Download `terics-extension-v1.0.0.zip`.
+1. From the [latest stable release](https://github.com/styayur/terics/releases/latest), download the extension archive and `SHA256SUMS.txt`. Match the version in the filename to the release tag (for example, `terics-extension-v1.0.1.zip` for `v1.0.1`) and verify its SHA-256 digest.
 2. Extract it.
 3. Open `edge://extensions` or `chrome://extensions`.
 4. Enable Developer mode.

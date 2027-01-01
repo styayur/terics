@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "terics"
-version = "1.0.0"
+version = "1.0.1"
 description = "Local Chinese university timetable to standard ICS converter with a Tkinter GUI"
 readme = "README.md"
 requires-python = ">=3.12"

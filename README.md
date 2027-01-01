@@ -28,10 +28,10 @@ Terics stores semesters in IndexedDB in the current browser profile. There are n
 
 ## Choose a client
 
-[v1.0.0](https://github.com/styayur/terics/releases/tag/v1.0.0) is in [maintenance mode](docs/maintenance.md). Downloads include SHA256SUMS.txt.
+Terics is in [maintenance mode](docs/maintenance.md). [Download the latest stable version](https://github.com/styayur/terics/releases/latest) and check the ZIP files against `SHA256SUMS.txt`. [v1.0.0](https://github.com/styayur/terics/releases/tag/v1.0.0) remains the maintenance baseline.
 
 - **Web** runs in desktop Chromium. An offline web package is also available.
-- **[Browser extension](docs/browser-extension.md)** reads the active tab on request with `activeTab`, `scripting` and `storage`. Edge loading was tested on Windows. Branded Chrome was untested for this release. Live extraction was verified only for the WHUT 2026–2027-1 layout.
+- **[Browser extension](docs/browser-extension.md)** reads the active tab on request with `activeTab`, `scripting` and `storage`. Edge loading was tested on Windows. The Windows Edge check does not cover branded Chrome. Live extraction was verified only for the WHUT 2026–2027-1 layout.
 - **[Desktop](docs/desktop.md)** runs from source on Windows 10/11 with Python 3.12. No signed executable is provided.
 
 See [compatibility](docs/compatibility.md), [privacy](docs/privacy.md) and the [threat model](docs/threat-model.md) before using real student data.

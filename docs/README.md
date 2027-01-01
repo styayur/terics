@@ -1,6 +1,6 @@
 # terics 文档总览
 
-当前稳定版：`v1.0.0 — Equilibrium`（维护模式）。
+[最新稳定版](https://github.com/styayur/terics/releases/latest) · [v1.0.1 维护说明](release-notes-v1.0.1.md) · 维护基线 `v1.0.0 — Equilibrium`
 在线工作台：<https://styayur.github.io/terics/> · 返回 [README](../README.zh-CN.md)。
 
 历史版本见 [GitHub Releases](https://github.com/styayur/terics/releases)。
@@ -37,7 +37,7 @@
 |---|---|
 | [维护政策](maintenance.md) | v1.0.0 维护模式的范围与响应边界 |
 | [兼容性](compatibility.md) | 发布前必须保持的受支持环境 |
-| [v1.0.0 验收](v1.0.0-acceptance.md) | 当前稳定版验收证据 |
+| [v1.0.0 验收](v1.0.0-acceptance.md) | 维护基线的验收证据 |
 | [v0.8.0 验收](v0.8.0-acceptance.md) · [WHUT 验收](whut-acceptance.md) | 历史证据，保留原始结论 |
 | [v1.0.0 发行说明](release-notes-v1.0.0.md) · [变更日志](../CHANGELOG.md) | 发行内容与历史 |
 | [贡献指南](../CONTRIBUTING.md) · [安全政策](../SECURITY.md) | 提交、验证与漏洞报告 |
