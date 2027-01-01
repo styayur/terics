@@ -25,7 +25,7 @@ python -m pip install -r requirements.txt
 python main.pyw
 ```
 
-安装依赖后也可以直接双击 `main.pyw`。
+请在激活虚拟环境的终端中运行上述命令。双击 `main.pyw` 时，Windows 可能会使用另一个没有安装依赖的 Python 解释器。
 
 ## 已验证的输入格式
 
