@@ -8,7 +8,7 @@ Equilibrium is the long-term stable baseline. This release closes the local edit
 
 - Course-block drag in the week view. A drop maps the pointer to a date and period, preserves UID, `RECURRENCE-ID` and duration, and routes through the same time-edit planner as the non-drag action. Recurring events require an explicit `仅此次` / `整个系列` choice; rules are never silently flattened.
 - Misoperation protection: same-position drops, all-day events, invalid dates/periods, cancelled blocks and multi-day durations are rejected with a readable reason. Every successful move is undoable and leaves the moved block selected.
-- Multi-semester archive: save the current semester, create a new one, switch, rename, archive/restore, delete with confirmation, and export a complete recoverable workspace JSON. Switching saves the current semester first and aborts on failure instead of overwriting.
+- Multi-semester archive: save the current semester, create a new one, switch, rename, archive/restore, delete with confirmation, and export a complete workspace JSON for each semester. Switching saves the current semester first and aborts on failure instead of overwriting.
 - Extension information center (`i`): version, manifest/permission summary, full JSON download, update check with honest unpacked-extension guidance, local data clearing and boundary documentation. Primary surface keeps only `下载本学期 ICS` and `在 terics 中打开`.
 - Extension failure classification for unsupported pages, unsupported schemes, missing connectors, changed page structure, invalid messages and generic failures; empty or failed parses cannot export ICS, and partial parses require explicit acknowledgement.
 - Boundary tests for cross-year moves, midnight rollover, leap day, duplicate UIDs across sources and invalid drop targets.
@@ -25,6 +25,7 @@ Equilibrium is the long-term stable baseline. This release closes the local edit
 - TypeScript check, Vitest (183 tests including 8 extension error-helper tests), Playwright Chromium (40 tests including drag, archive and visual/focus flows), production build, extension build/package/verify, pytest (27), Ruff, compileall, cross-language consistency (6 fixtures / 318 events), npm and Python license audits, dependency security tests pass.
 - Same-environment performance against v0.8.0: all median gates pass (cold 52 vs 79 ms, sample apply 85 vs 128 ms, stress apply 417 vs 489 ms, undo 47 vs 45 ms, redo 47 vs 46 ms); p95 compared with the baseline median stays within 1.20× (highest 1.196× for redo). Raw runs and the comparison are recorded in `docs/acceptance/v1.0.0/`.
 - A repeatable cycle loop returns JS heap to ~8 MB after the 3,840-event stress run; no persistent growth or corruption was observed.
+- Windows CI verified the Edge extension. The web suite used bundled Chromium. The release did not verify branded Chrome or the web workbench in branded Edge.
 - Public release verification: annotated tag `v1.0.0`, stable GitHub Release, redownloaded assets matching `SHA256SUMS.txt` and GitHub digests, Pages files byte-identical to `terics-web-v1.0.0.zip`, and Live Pages regression 40/40 against `https://styayur.github.io/terics/`. Evidence is recorded in `docs/acceptance/v1.0.0/public-release.json`.
 
 ### Known limitations

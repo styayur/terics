@@ -44,14 +44,14 @@ The palette is low-saturation and light. There is no black top bar, no saturated
 
 ## Signature
 
-**The teaching-week ruler.** Week notches sit directly above the seven-day grid; the selected week is filled with the accent, and the ruler scrolls horizontally with 44px targets. It is the navigational spine of the product.
+**The teaching-week ruler.** Week notches sit directly above the seven-day grid; the selected week is filled with the accent, and the 30px week buttons wrap on wide screens and scroll horizontally at 720px and below. It is the navigational spine of the product.
 
 **The ruled paper block.** Course blocks are paper surfaces with a thin left accent; name first, room and time second. Cancellation is a dashed/broken edge; conflict is a marked count in the banner, not color alone.
 
 ## Layout
 
 ```text
-App bar (56px): brand · save state · undo/redo · import · menu
+App bar: brand · save state · undo/redo · import · info (i) · 更多 menu
 Main:
   empty: one centered import zone (click / drag / Enter / Space / touch),
          one line `ICS · CSV · HTML · XLSX · terics.json`
@@ -60,25 +60,25 @@ Main:
              week ruler
              week grid OR grouped list
              selection bar (conditional)
-Inspector: right panel ≥720px; bottom sheet at 390px
+Inspector: right panel above 720px, bottom sheet at 720px and below
 Dialogs: native <dialog>, bottom sheet on mobile
-App bar: brand · transient save flash · undo/redo · import · info (i) · 更多 menu
+App bar height: 56px above 720px, 52px at 720px and below (save flash hidden)
 ```
 
 - No permanent process sidebar, no dashboard cards, no giant hero.
 - The workbench toolbar is one row; filter/search wraps below at narrow widths.
-- Menu items are grouped by document / export / settings / sync.
+- The menu groups workspaces and semester archives, import and export, settings and recovery. The sample timetable is last.
 
 ## Components
 
 - **Empty state:** one centered import zone (icon, one line `ICS · CSV · HTML · XLSX · terics.json`), click/multi-drop/keyboard/touch equivalent, ≥44×44 hit areas. No hero copy, principles, brand tag or version label. The sample timetable lives in the 更多 menu.
-- **Info dialog:** circle **i** in the app bar, 24px icon with ≥44×44 hit area; native dialog with three tabs (当前工作区 / 使用 / 关于), `role=tablist` + ArrowLeft/Right/Home/End, Escape closes and focus returns to the trigger. Content is `textContent` only — imported file text is never interpreted as markup.
+- **Info dialog:** circle **i** in the app bar, 24px icon in a 44×44 button (40×40 at 720px and below); native dialog with three tabs (当前工作区 / 使用 / 关于), `role=tablist` + ArrowLeft/Right/Home/End, Escape closes and focus returns to the trigger. Content is `textContent` only — imported file text is never interpreted as markup.
 - **Week ruler:** numbered notches, selected state, current teaching week; horizontal scroll on mobile.
-- **Week grid:** 12 fixed period rows (`--row: 64px`), seven weekday columns, sticky period labels, lane assignment for overlaps, all-day strip above the grid.
+- **Week grid:** one row per period in the document schedule (up to 30, `--row: 64px`), seven weekday columns, sticky period labels, lane assignment for overlaps, all-day strip above the grid.
 - **Course block:** summary, location, time; selected outline; conflict/cancelled variants use geometry plus text.
 - **Grouped list:** source → group/series → occurrence chips; series toggle reveals occurrences; filter matches summary, location, teacher and source.
-- **Selection bar:** count + 编辑 / 分组 / 导出选中 / 删除 / 清除; bottom-centered floating bar; becomes compact on mobile.
-- **Inspector:** summary and count, fields, blocked-field explanation, save/cancel; right panel desktop, `78vh` bottom sheet mobile.
+- **Selection bar:** count + 编辑 / 调整时间 / 分组 / 导出选中 / 删除 / 取消选择; bottom-centered floating bar; becomes compact on mobile.
+- **Inspector:** summary and count, fields, blocked-field explanation, save/cancel; right panel desktop, `min(78vh, 640px)` bottom sheet mobile.
 - **Menus and dialogs:** on-demand, native modal, Escape closes, focus returns to trigger.
 - **Toast:** single line, status role, auto-dismiss; undo is a real button in the app bar.
 
@@ -102,7 +102,7 @@ App bar: brand · transient save flash · undo/redo · import · info (i) · 更
 - 120–180ms opacity/transform; `prefers-reduced-motion` removes movement.
 - Visible `:focus-visible` ring in accent.
 - Skip link first in tab order; all actions reachable by keyboard.
-- 44px touch targets where space allows; 40px minimum.
+- Aim for 44px touch targets where space allows. Week buttons and the compact selection bar have smaller controls.
 - Text contrast targets WCAG AA; state never relies on color alone.
 - Mobile: no document horizontal overflow; only the week canvas and ruler scroll.
 
