@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirmImport, gotoApp, setFiles, trackErrors } from "./helpers";
+import { confirmImport, gotoAutumnFixture, setFiles, trackErrors } from "./helpers";
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -12,7 +12,7 @@ test.describe("visual and accessibility artifacts", () => {
     test(`captures ${viewport.name} layout without console errors`, async ({ page }) => {
       const errors = trackErrors(page);
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await gotoApp(page);
+      await gotoAutumnFixture(page);
       await page.screenshot({ path: `test-results/visual-${viewport.name}-empty.png`, fullPage: true });
       await expect(page.locator("#empty-view")).toBeVisible();
       await setFiles(page, "tests/fixtures/rich.ics");
@@ -26,7 +26,7 @@ test.describe("visual and accessibility artifacts", () => {
 
   test("keeps dialog focus and keyboard dismissal accessible", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     await setFiles(page, "tests/fixtures/rich.ics");
     await confirmImport(page);
     await page.click("#menu-button");

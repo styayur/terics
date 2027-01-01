@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirmImport, gotoApp, openMenu, setFiles, trackErrors } from "./helpers";
+import { confirmImport, gotoAutumnFixture, openMenu, setFiles, trackErrors } from "./helpers";
 
 async function openArchive(page: import("@playwright/test").Page): Promise<void> {
   await openMenu(page, "#menu-archive");
@@ -9,7 +9,7 @@ async function openArchive(page: import("@playwright/test").Page): Promise<void>
 test.describe("semester archive", () => {
   test("saves, switches, renames, archives, exports and deletes without overwriting", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     await setFiles(page, "tests/fixtures/rich.ics");
     await confirmImport(page);
     const title = (await page.locator("#doc-title").textContent())?.trim() || "rich";
@@ -63,7 +63,7 @@ test.describe("semester archive", () => {
 
   test("keeps the archived semester across a reload", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     await setFiles(page, "tests/fixtures/rich.ics");
     await confirmImport(page);
     await openArchive(page);

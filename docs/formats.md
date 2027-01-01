@@ -1,6 +1,6 @@
 # 支持的输入格式
 
-v1.0.0 的工作台导入按内容识别格式，不依赖扩展名。ICS 与 `.terics.json` 进入日历文档，CSV/HTML/XLSX 先转换为课表事件，再进入同一文档。
+v1.0.0 工作台先检查文件扩展名或文本类型，再按内容选择解析方式。ICS 与 `.terics.json` 进入日历文档，CSV/HTML/XLSX 先转换为课表事件，再进入同一文档。
 
 XLSX 在解析前会检查 ZIP central directory：entry 数、单 entry/总解压大小、压缩率、ZIP Slip、重复 entry、加密标志、工作表数、行列数和 XML 深度/DTD。TypeScript 与 Python 使用相同阈值。
 
@@ -122,7 +122,7 @@ A101
 
 ## 7. `.terics.json` schema 2.0
 
-浏览器扩展、Web 和 Python 桌面版之间使用统一交换格式。顶层字段：
+浏览器扩展、Web 和 Python 桌面版之间使用统一交换格式。要保留工作区设置和多份来源，请另行导出 `*-workspace.json` [工作区备份](backup-recovery.md)。顶层字段：
 
 - `schemaVersion: "2.0"`
 - `source`

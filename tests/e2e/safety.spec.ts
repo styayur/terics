@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirmImport, gotoApp, importSample, openMenu, setFiles, trackErrors } from "./helpers";
+import { confirmImport, gotoApp, gotoAutumnFixture, importSample, openMenu, setFiles, trackErrors } from "./helpers";
 
 test.describe("safety and external services", () => {
   test.describe("HTML and ICS input", () => {
@@ -12,7 +12,7 @@ test.describe("safety and external services", () => {
         await route.fulfill({ status: 200, body: "" });
       });
       const errors = trackErrors(page);
-      await gotoApp(page);
+      await gotoAutumnFixture(page);
 
       const html = `
         <html><head>

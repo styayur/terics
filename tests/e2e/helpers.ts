@@ -13,6 +13,12 @@ export async function gotoApp(page: Page, hash = ""): Promise<void> {
   await page.goto(hash ? `./${hash}` : "./", { waitUntil: "networkidle" });
 }
 
+/** September fixtures use week 2 of the semester beginning 2026-08-31. */
+export async function gotoAutumnFixture(page: Page): Promise<void> {
+  await page.clock.setFixedTime(new Date("2026-09-08T04:00:00Z"));
+  await gotoApp(page);
+}
+
 export function appBaseURL(page: Page): string {
   const url = new URL(page.url());
   url.hash = "";
