@@ -82,7 +82,7 @@ def parse_timetable_bytes(data: bytes, file_name: str) -> ParseResult:
 
     if data.startswith(OLE_MAGIC):
         raise TericsParseError(
-            "检测到旧版二进制 XLS（OLE）文件。v0.1.0 仅支持 XLSX；请另存为 .xlsx、CSV，或使用教务系统导出的 HTML 表格。"
+            "不支持旧版二进制 XLS（OLE）文件。请另存为 XLSX 或 CSV，或使用教务系统导出的 HTML 表格。"
         )
     if data.startswith(ZIP_MAGIC):
         return parse_xlsx(data, file_name)
