@@ -1,8 +1,6 @@
 # Supported Schools and Platforms
 
-The support level describes **evidence**, not ambition.
-
-v0.6 adds URL-first resolution. A URL match only identifies a school/vendor candidate; it does not prove that extraction will succeed. The Web app keeps `VERIFIED`, `EXPERIMENTAL` and `UNKNOWN` separate from the later extraction result.
+Check the school, term and page layout against the [acceptance record](whut-acceptance.md) before relying on a Verified label. A matching URL identifies a candidate connector. Extraction can still fail if the school changes its page or your session expires. The Web app keeps `VERIFIED`, `EXPERIMENTAL` and `UNKNOWN` separate from the later extraction result.
 
 ## Wuhan University of Technology (WHUT) — Verified
 
@@ -23,7 +21,7 @@ v0.6 adds URL-first resolution. A URL match only identifies a school/vendor cand
   - 242-event ICS independently parsed with unique UIDs
 - **Remaining WHUT limits**:
   - Future school-side API changes require revalidation.
-  - The accepted response contained empty `notArrangeList` and `practiceList`; their non-empty semantics remain unverified.
+  - The accepted response contained empty `notArrangeList` and `practiceList`; non-empty cases have only been tested with [fixtures](connectors.md#collections).
   - No dedicated adjustment endpoint was identified, so cancellations/rescheduling are only represented when explicit records are present.
 
 The accepted evidence contained no committed student identity, cookie, token, CSRF value or real timetable fixture.
