@@ -21,11 +21,11 @@ def _default_start() -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="terics 课表转 ICS")
-    parser.add_argument("input", help="CSV、HTML 或 XLSX 课表文件")
-    parser.add_argument("-o", "--output", help="输出 .ics 路径；默认与输入同目录")
-    parser.add_argument("--title", default="我的课表", help="日历名称")
-    parser.add_argument("--start", default=_default_start(), help="第 1 周周一，YYYY-MM-DD")
-    parser.add_argument("--alarm", type=int, default=10, help="课前提醒分钟数，0 表示关闭")
+    parser.add_argument("input", help="CSV、HTML、XLSX 课表或 terics v2 JSON 文件")
+    parser.add_argument("-o", "--output", help="输出路径（默认将输入文件的扩展名改为 .ics，已有同名文件会被覆盖）")
+    parser.add_argument("--title", default="我的课表", help="日历名称（JSON 输入时从文件读取）")
+    parser.add_argument("--start", default=_default_start(), help="第 1 周周一，格式为 YYYY-MM-DD（JSON 输入时从文件读取）")
+    parser.add_argument("--alarm", type=int, default=10, help="课前提醒分钟数，默认 10，设为 0 可关闭提醒")
     return parser
 
 
