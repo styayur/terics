@@ -8,7 +8,7 @@
 
 ## 2. Add the manifest
 
-Every adapter descriptor includes:
+Use the [ConnectorDescriptor interface](../src/v2/types.ts) for the field names. This example includes the optional school ID and name. Omit them for a generic vendor adapter.
 
 ```json
 {
@@ -49,7 +49,7 @@ Prefer, in order:
 
 Constraints:
 
-- read-only only;
+- read timetable data only;
 - no password collection;
 - no CAPTCHA/MFA bypass;
 - no full `Cookie` header construction;
@@ -96,7 +96,7 @@ Update:
 - `docs/connectors.md`
 - `docs/supported-schools.md`
 - `docs/support-matrix.md`
-- `docs/release-notes-v0.6.0-rc.1.md`
+- the [changelog](../CHANGELOG.md) for the upcoming release, leaving earlier release notes intact
 - `THIRD_PARTY_NOTICES.md` when applicable
 
 ## 9. Status upgrade

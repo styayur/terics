@@ -14,7 +14,7 @@ v0.5+ 使用：
 terics-<SHA256(termId|courseId|meetingId|date|startPeriod|endPeriod).slice(0,32)>@terics
 ```
 
-两者外观类似，但锚点不同。直接导入旧 ICS 后重新导出可能产生重复事件。terics 不提供“按课程标题全删”的快捷迁移。
+以上竖线表示字段分隔，代码实际用 U+001F 连接各字段。旧版使用课程名称、教师和地点，新版使用学期、课程和课次标识。直接导入旧 ICS 后重新导出可能产生重复事件。terics 不提供“按课程标题全删”的快捷迁移。
 
 ## 工具行为
 
@@ -25,11 +25,13 @@ terics-<SHA256(termId|courseId|meetingId|date|startPeriod|endPeriod).slice(0,32)
 3. 读取旧 ICS 的 VEVENT。
 4. 生成一对一映射预览。
 5. 标记 unmatched / ambiguous 事件。
-6. 只有完全没有歧义且用户显式传入 `--confirm` 时才写新文件。
-7. 只替换 `UID:` 行，不删除事件、不修改 SUMMARY、不删除旧 UID。
-8. 拒绝覆盖输入文件；先写临时文件，再原子替换输出路径。
+6. 至少匹配一个事件、没有未匹配或歧义项，且显式传入 `--confirm` 后才写入。
+7. 在输出文件中把匹配的旧 UID 换成新 UID，保留事件和标题。原始 ICS 仍保存旧 UID。
+8. 工具先写临时文件，再将其重命名为输出文件。**请使用全新的输出路径**。已有文件可能被替换，尤其不要把输出指向输入课表 JSON、原始 ICS 或其别名。
 
-## Dry-run
+## 预览
+
+先备份课表和原始日历。以下两条命令用示例课表演示参数。迁移自己的日历时，请在两条命令中都换成与旧 ICS 对应的当前课表。
 
 ```powershell
 npm run migrate:uid -- `
@@ -47,13 +49,15 @@ npm run migrate:uid -- `
 - `ambiguous`
 - `safeToApply`
 
+`alreadyMigrated` 也包括 UID 格式不符或已有课程标识的事件。它们会被跳过，仅凭该计数无法确认迁移成功。检查 `matched` 中的日期、标题和新旧 UID。预览含课表信息，请在本机查看。
+
 ## 应用
 
-确认预览后：
+确认 `safeToApply` 为 `true` 后，用原来的输入文件和同一个未占用的输出路径再运行一次。仅追加 `--confirm`。
 
 ```powershell
 npm run migrate:uid -- `
-  --timetable path\to\current.terics.json `
+  --timetable fixtures\exchange\terics-example.terics.json `
   --ics legacy.ics `
   --out migrated.ics `
   --confirm
@@ -64,7 +68,8 @@ npm run migrate:uid -- `
 - 任一 unmatched → 退出码 1，不写文件。
 - 任一 ambiguous → 退出码 1，不写文件。
 - 缺少 `--confirm` → 只做 dry-run。
-- 输出等于输入 → 拒绝。
+- 没有可替换的事件 → 退出码 1，不写文件。
+- 输出路径与原始 ICS 路径解析成同一字符串 → 退出码 2。工具不会替你检查所有文件别名。
 - 写入失败 → 原始 ICS 保持存在；输出临时文件不冒充完成结果。
 
 ## 用户审核清单

@@ -35,9 +35,9 @@ It never contains a password, cookie database, access token or persisted CSRF va
 
 ## Lifecycle
 
-1. User opens the extension popup or clicks “从浏览器提取” in the desktop app.
+1. After signing in and opening the timetable, click **提取当前页课表** in the extension or **从浏览器提取** in the desktop app. Opening the popup alone does not start extraction.
 2. An injected runtime runs on the current tab.
-3. Registry runs adapter detection in priority order.
+3. The registry tries the preferred adapter first if one is specified. It then tries the remaining detectors and sorts matches by confidence.
 4. The highest-confidence adapter performs the extraction.
 5. Extraction is normalized into schema 2.0.
 6. Structural validation produces a `ValidationReport`.
@@ -49,7 +49,8 @@ No adapter runs in the background or watches pages.
 
 - School-provided course code / teaching-class identity is preferred.
 - Meeting identity prefers the source row IDs and schedule structure.
-- If a source has no stable ID, `sourceRef` plus deterministic ordinal is hashed.
+- [Course IDs](../src/v2/ids.ts) combine the adapter ID with the first available value in this order: source course ID, source reference, fallback ordinal. Reordering rows can change IDs that rely on row position.
+- If the source has no meeting ID, the meeting key uses the weekday, first and last periods, and sorted teaching weeks within the course.
 - Event UID is generated from term ID, course ID, meeting ID, date and section range only.
 - Changing a display title, teacher name or room does not create a new event identity.
 

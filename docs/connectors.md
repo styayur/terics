@@ -23,7 +23,7 @@ WHUT verification does **not** certify the generic Wisedu adapter or another Wis
 - `resolver.ts` prefers exact school profiles, then vendor fingerprints, then an unknown fallback.
 - `drop.ts` accepts `text/uri-list`, `text/plain` and `text/html`; HTML is parsed only for anchor URLs.
 
-Lookalike hosts such as `jwxt.whut.edu.cn.evil.example` are never promoted to WHUT Verified. The dedicated WHUT adapter always wins over generic Wisedu.
+Lookalike hosts such as `jwxt.whut.edu.cn.evil.example` are never promoted to WHUT Verified. An exact WHUT domain match takes priority over a generic Wisedu URL pattern. During extraction, the [registry](../src/connectors/registry.ts) ranks the actual page matches by confidence.
 
 ## Wuhan University of Technology
 
@@ -76,7 +76,7 @@ The v0.6 fixture test exercises both non-empty collections: a practice record wi
 
 ## Zhengfang
 
-- Supports Wisedu/JWGLXT-style `kbList`/`sjkList` responses.
+- Supports Zhengfang JWGLXT `kbList`/`sjkList` responses.
 - Tries known read-only timetable endpoints and falls back to DOM extraction.
 - Field support: course name/code, teaching class, teacher, room, campus, weekday, section range and week rule.
 - Status: **Experimental**.
@@ -97,7 +97,7 @@ The v0.6 fixture test exercises both non-empty collections: a practice record wi
 ## Determinism rules
 
 - Adapter output is normalized before event generation.
-- Course IDs and meeting IDs use source identifiers; display name, teacher and room are not identity inputs.
+- Prefer source identifiers. The [fallback rules](connector-sdk.md#course-and-meeting-identity) explain when a row moving in the source can change an ID.
 - UIDs do not depend on course display name, teacher or room.
 - Unknown rows are counted and warned, never replaced by guessed times.
 - A `Verified` label requires a real institution/account comparison, not only HTTP 200 or fixtures.
