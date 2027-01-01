@@ -4,10 +4,13 @@ v1.0.0 把 ICS 当作**可编辑文档**，而不是一次性转换的输入。�
 
 ## 1. 文档模型
 
-工作区（`terics.calendar.document/1`）由三部分组成：
+当前工作区使用 `terics.calendar.document/2`，兼容读取旧版 `/1`。文档结构如下。
 
 ```text
 CalendarDocument
+  schema      文档版本
+  revision    修订号
+  meta        工作区 ID、创建时间
   settings    学期开始、教学周数、显示时区、提醒分钟
   sources[]   每个导入文件的原始内容、解析树、哈希、备份与统计
   groups[]    课程组定义
@@ -15,11 +18,11 @@ CalendarDocument
 
 每个 `CalendarSource` 保存：
 
-- `originalText`：原始输入文本（ICS 或转换前的 JSON）
+- `originalText`：导入的 ICS 文本或由其他格式转换生成的 ICS 文本
 - `calendar`：按行保留的组件树
-- `hash`：解析后内容哈希
-- `originHash`：原始输入字节的 SHA-256，用于识别重复导入
-- `backup`：CSV/HTML/XLSX 转换前的原始字节（base64）
+- `hash`：导入时的 ICS 文本哈希
+- `originHash`：可选，文件转换前的哈希。CSV、HTML、XLSX 按输入字节计算，课表 JSON 按解码后的文本计算
+- `backup`：可选，CSV、HTML、XLSX 原文件字节或课表 JSON 的 UTF-8 文本，以 Base64 保存
 - `warnings`、`stats`
 
 组件树中的每个属性同时保存：
@@ -34,9 +37,10 @@ CalendarDocument
 
 | 限制 | 值 |
 |---|---|
-| 单个 ICS/JSON 文件 | 10 MiB |
+| 单个 ICS 或课表交换 JSON | 10 MiB |
+| 工作区 JSON 导入 | 48 MiB |
 | 工作区数据源 | 8 个 |
-| 工作区原始内容 | 24 MiB |
+| 工作区来源文本及备份合计 | 24 MiB |
 | 组件总数 | 20,000 |
 | 展开后发生事件 | 12,000 |
 | 嵌套深度 | 8 层 |
@@ -122,8 +126,8 @@ CalendarDocument
 
 - 工作区自动保存到 IndexedDB（数据库 `terics-workbench`，单键 `current`）。
 - 载入时校验 schema、来源结构、设置和总大小；损坏或不兼容时拒绝载入，不覆盖现有工作区。
-- 可导出 `.terics.json` 工作区文件，在另一浏览器或另一台机器打开。
-- 每个来源的原始文件可在“学期、作息与数据源”中下载。
+- 可导出 `*-workspace.json` [工作区备份](backup-recovery.md)，在另一浏览器或另一台机器打开。
+- “学期、作息与数据源”中的“下载原始文件”优先读取 `backup`。没有备份时，下载的是按当前日历树重新生成的 ICS。需要逐字节还原时请保留原文件。
 
 ## 10. 当前限制
 

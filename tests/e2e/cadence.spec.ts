@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirmImport, gotoApp, trackErrors } from "./helpers";
+import { confirmImport, gotoAutumnFixture, trackErrors } from "./helpers";
 
 const SERIES_ICS = [
   "BEGIN:VCALENDAR",
@@ -19,7 +19,7 @@ const SERIES_ICS = [
 ].join("\r\n");
 
 async function importSeries(page: import("@playwright/test").Page): Promise<void> {
-  await gotoApp(page);
+  await gotoAutumnFixture(page);
   await page.locator("#file-input").setInputFiles({
     name: "cadence.ics",
     mimeType: "text/calendar",

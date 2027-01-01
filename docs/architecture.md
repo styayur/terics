@@ -124,7 +124,7 @@ Extension extraction
   → Web preview
 ```
 
-Only `https://styayur.github.io/terics/*` is externally connectable. The URL never carries timetable payload, Cookie or token. Payloads over 2 MiB force JSON download fallback.
+Only `https://styayur.github.io/terics/*` is externally connectable. The opaque handoff URL carries no timetable, cookie or token. Older `#terics-data=` fragments embed timetable data and must be kept private. Payloads over 2 MiB force JSON download fallback.
 
 ### Whole-course removal
 
@@ -163,7 +163,7 @@ CalendarDocument (terics.calendar.document/1)
 - Schema 2.0 remains the exchange format; third-party ICS is never forced into it.
 - Unedited properties are written back from `IcsProperty.raw`; edited fields rewrite only that line and bump `SEQUENCE`.
 - Unknown components (`VTODO`, `VJOURNAL`, `VFREEBUSY`, `X-*`) and `VALARM` are preserved.
-- Duplicate source files are detected by SHA-256 of the original input bytes; generated timestamps cannot defeat idempotency.
+- Source comparison uses `originHash` when available and otherwise the hash of the imported ICS text. CSV, HTML and XLSX imports hash the input bytes before conversion.
 - Duplicate detection uses a semantic fingerprint that ignores `SEQUENCE`, `DTSTAMP`, `LAST-MODIFIED`, `X-TERICS-*` and property order.
 - Duplicate UIDs with a different start time or different location/teacher/description require an explicit skip/replace/rename decision, both against the document and within one import batch.
 - A series and its exceptions form one conflict unit; rename keeps the series UID mapping.
@@ -204,4 +204,8 @@ CalendarDocument (terics.calendar.document/1)
 
 ### Persistence
 
-The workspace is stored under IndexedDB database `terics-workbench`, object store `workspace`, key `current`. Load validation rejects incompatible schema, malformed sources, invalid settings and oversized documents without overwriting the existing database. `.terics.json` workspace files use the same validation path.
+The workspace is stored under IndexedDB database `terics-workbench`, object store `workspace`, key `current`. Load validation rejects incompatible schema, malformed sources, invalid settings and oversized documents without overwriting the existing database. Workspace files use the same validation path.
+
+## Workspace backups in v1.0.0
+
+**Save workspace JSON** downloads `*-workspace.json` with a `terics.calendar.document/2` record. The reader also accepts legacy `/1` records. The `semesters` object store holds separate snapshots keyed by workspace ID. Export each semester individually. The extension's `.terics.json` exchange format follows the timetable schema above and goes through a separate import path.

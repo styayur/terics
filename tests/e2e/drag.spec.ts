@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoApp, trackErrors } from "./helpers";
+import { gotoAutumnFixture, trackErrors } from "./helpers";
 
 const SERIES_ICS = [
   "BEGIN:VCALENDAR",
@@ -31,7 +31,7 @@ const SINGLE_ICS = [
 ].join("\r\n");
 
 async function importIcs(page: Page, name: string, text: string, expected: string): Promise<void> {
-  await gotoApp(page);
+  await gotoAutumnFixture(page);
   await page.locator("#file-input").setInputFiles({ name, mimeType: "text/calendar", buffer: Buffer.from(text) });
   await page.locator("#dialog-root .primary-button").click();
   await expect(page.locator("#doc-meta")).toContainText(expected);

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import ICAL from "ical.js";
-import { confirmImport, expectEmptyState, gotoApp, importSample, trackErrors } from "./helpers";
+import { confirmImport, expectEmptyState, gotoApp, gotoAutumnFixture, importSample, trackErrors } from "./helpers";
 
 test.describe("workbench", () => {
   test("imports the sample, edits a block, undoes, deletes and restores", async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe("workbench", () => {
 
   test("exports a valid ICS and restores the document after reload", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     await importSample(page);
     await expect(page.locator("#save-state")).toContainText("已保存");
 
@@ -83,6 +83,16 @@ test.describe("workbench", () => {
     await expect(page.locator("#doc-title")).toHaveText("csv-sample 课表");
     await expect(page.locator("#doc-meta")).toContainText("62 个发生事件");
     expect(errors).toEqual([]);
+  });
+
+  test("exports the sample with the next spring semester start", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-03-09T04:00:00Z"));
+    await gotoApp(page);
+    await importSample(page);
+    await page.click("#menu-button");
+    const download = page.waitForEvent("download");
+    await page.click("#menu-export-all");
+    expect((await download).suggestedFilename()).toMatch(/-2027-03-01\.ics$/);
   });
 
   test("filters, switches views and supports keyboard navigation", async ({ page }) => {

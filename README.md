@@ -20,7 +20,11 @@ Turn a university timetable into an iCalendar file. Check each teaching week, mo
 
 ## Keep a backup
 
-Terics uses IndexedDB in the current browser profile. Clearing site data can erase saved semesters. Export a [workspace backup](docs/backup-recovery.md) first. It can include the original timetable, so keep it private. There are no accounts or telemetry.
+Before clearing site data or switching browsers, open **更多** (More) and choose **保存工作区 JSON** (Save workspace JSON). Keep the downloaded `*-workspace.json` private. It includes the current document and can contain the original timetable. Export other semesters separately from **学期档案** (Semester archive).
+
+To [restore a backup](docs/backup-recovery.md), choose **打开工作区 JSON…** (Open workspace JSON) and confirm the replacement. The extension's `.terics.json` file transfers a timetable between clients. It cannot restore the whole workspace.
+
+Terics stores semesters in IndexedDB in the current browser profile. There are no accounts or telemetry.
 
 ## Choose a client
 

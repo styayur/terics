@@ -7,6 +7,7 @@ import {
   appBaseURL,
   confirmImport,
   gotoApp,
+  gotoAutumnFixture,
   importRich,
   importSample,
   setFiles,
@@ -16,7 +17,7 @@ import {
 test.describe("import and merge", () => {
   test("renders recurrence exceptions, all-day events and conflicts without auto-classifying", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     await importRich(page);
 
     await expect(page.locator("#doc-meta")).toContainText("1 个来源 · 8 个发生事件 · 0 个课程组");
@@ -46,7 +47,7 @@ test.describe("import and merge", () => {
 
   test("imports multiple ICS files as separate sources in one preview", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     const second = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
@@ -77,7 +78,7 @@ test.describe("import and merge", () => {
 
   test("round-trips recurrence, alarms, custom fields and non-course components", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     await importRich(page);
 
     await page.click("#menu-button");
@@ -108,7 +109,7 @@ test.describe("import and merge", () => {
 
   test("keeps unstructured descriptions read-only and isolates same-name events", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     await importRich(page);
 
     await page.locator('.week-notch[aria-label="第 2 周"]').click();
@@ -174,7 +175,7 @@ test.describe("import and merge", () => {
     const context = page.context();
     const fresh = await context.browser()!.newContext({ baseURL: appBaseURL(page) });
     const page2 = await fresh.newPage();
-    await gotoApp(page2);
+    await gotoAutumnFixture(page2);
     await importRich(page2);
     await setFiles(page2, { name: "rich-shifted.ics", mimeType: "text/calendar", buffer: Buffer.from(shifted) });
     await expect(page2.locator("#dialog-root")).toContainText("UID 冲突（1 个）");
@@ -213,7 +214,7 @@ test.describe("import and merge", () => {
 
   test("saves and reopens the workspace with source backups", async ({ page }) => {
     const errors = trackErrors(page);
-    await gotoApp(page);
+    await gotoAutumnFixture(page);
     await importRich(page);
 
     await page.click("#menu-button");
@@ -227,6 +228,8 @@ test.describe("import and merge", () => {
     const browser = page.context().browser()!;
     const fresh = await browser.newContext({ baseURL: appBaseURL(page) });
     const page2 = await fresh.newPage();
+    // A saved workspace must retain its own semester when opened in a later term.
+    await page2.clock.setFixedTime(new Date("2027-03-09T04:00:00Z"));
     await gotoApp(page2);
     await page2.locator("#file-input").setInputFiles({
       name: "saved-workspace.json",
