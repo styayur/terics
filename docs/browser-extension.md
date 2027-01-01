@@ -29,10 +29,10 @@ There are no `host_permissions`, no `<all_urls>`, no cookie permission and no re
 ## User flow
 
 1. Open the authenticated timetable page.
-2. Click the terics toolbar action. The popup prefills the current semester from today's date and shows `当前学期 · …`.
-3. Click **检测并提取当前课表**.
+2. Click the terics toolbar action. On first use, the popup estimates the semester from today's date and shows **自动识别**. If you see **当前学期**, check whether the popup has restored a previous extraction.
+3. Click **提取当前页课表**.
 4. Review counts, validation and warnings.
-5. Use one of the two primary actions: **下载本学期 ICS** or **在 Web 中打开（一次性 handoff）**.
+5. Use one of the two primary actions: **下载本学期 ICS** or **在 terics 中打开** (a one-time transfer to the web app).
 6. Open the **i** information center for version/manifest details, full `.terics.json` download, update check and clearing local extension data.
 
 Adapter, start date, teaching weeks, academic year, term code and term name are available under advanced options and override the detected defaults.
@@ -61,7 +61,7 @@ The Web URL is opaque:
 #terics-handoff=1&requestId=…&nonce=…&extensionId=…&targetOrigin=…&expiresAt=…
 ```
 
-It never contains timetable payload, Cookie or token.
+The fragment carries the one-time claim details. Keep the link private until the transfer completes. It contains no timetable, school login cookie or school access token.
 
 1. Extension computes canonical payload JSON, byte size and SHA-256.
 2. It creates a one-time record with protocol version, extension ID, connector ID, schema 2.0, timestamps, TTL and hash.

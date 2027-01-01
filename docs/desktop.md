@@ -12,7 +12,9 @@ python -m playwright install chromium
 python main.pyw
 ```
 
-After installation, `main.pyw` can be double-clicked. Missing dependencies produce a GUI installation message rather than a silent exit.
+For later launches, open PowerShell in the extracted project folder and run `.\.venv\Scripts\python.exe main.pyw`. This uses the environment where you installed the dependencies. Double-clicking a `.pyw` file may select a different interpreter.
+
+If startup fails, run the command above and check the error in the terminal. When Tkinter is available, the launcher can also show a dialog for a missing module. To reinstall the dependencies in this environment, run `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`.
 
 ## File import
 

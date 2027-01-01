@@ -30,4 +30,4 @@ These fixtures are fictional or redistributable test data. They must not contain
 
 ## Redistribution
 
-See `THIRD_PARTY_NOTICES.md` for the two MIT WakeUp fixtures. All WHUT/ZF course, identity, teacher and room rows are synthetic. The 13 WHUT period times are factual API data and contain no personal information. Raw authenticated acceptance responses under `docs/jounal/` are ignored and must never be committed.
+See the [third-party notices](../THIRD_PARTY_NOTICES.md) for the two MIT WakeUp fixtures. All WHUT/ZF course, identity, teacher and room rows are synthetic. The 13 WHUT period times are factual API data and contain no personal information. Raw authenticated acceptance responses under `docs/jounal/` are ignored and must never be committed.
