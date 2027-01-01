@@ -40,28 +40,28 @@
     "security:test": "node scripts/dependency-security.mjs test"
   },
   "dependencies": {
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "fflate": "^0.8.4",
-    "papaparse": "^5.7.1",
-    "read-excel-file": "^9.3.26"
+    "papaparse": "^5.7.2",
+    "read-excel-file": "^9.3.33"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/adm-zip": "^0.6.0",
     "@types/chrome": "^0.3.10",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
-    "@types/papaparse": "^5.5.2",
+    "@types/papaparse": "^5.5.3",
     "@vitest/coverage-v8": "^5.1.2",
-    "adm-zip": "^0.6.1",
-    "ajv": "^8.20.0",
+    "adm-zip": "^0.7.2",
+    "ajv": "^8.21.0",
     "ajv-formats": "^3.0.1",
     "esbuild": "^0.28.2",
     "ical.js": "^2.2.1",
     "jsdom": "^28.1.0",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.0"
   }
 }
