@@ -12,12 +12,12 @@
 | 威胁 | 控制 |
 |---|---|
 | URL scheme 注入 | Resolver 只允许 HTTP/HTTPS，拒绝 javascript/data/file/chrome-extension |
-| 私网 SSRF/代理滥用 | 静态 Web 不发请求；拒绝 localhost/私网/保留 IP；无 URL proxy |
+| 私网 SSRF/代理滥用 | 网址识别在浏览器本地完成，不请求输入的网址。拒绝 localhost、私网和保留 IP，不提供网址代理 |
 | 域名欺骗 | 精确 host 或注册域名边界匹配；不用 substring；WHUT 专用规则优先 |
 | 恶意 redirect 参数 | 识别跨主机 `next`/`redirect_uri` 等并警告，不自动跟随 |
 | HTML 注入/XSS | DOMPurify 按标签与属性白名单净化 HTML，提取课表文本和链接；UI 使用 `textContent`；CSP 限制脚本执行 |
 | Extension 越权 | 仅 activeTab/scripting/storage；无固定 host 和 Cookie 权限 |
-| Handoff 泄露 payload | URL 不含 payload；数据留 `chrome.storage.local` |
+| Handoff 泄露 payload | 课表留在扩展本地存储中，工作台领取后才收到数据。链接含一次性领取信息，不要公开分享 |
 | Handoff 重放 | requestId+nonce、TTL、consumed、in-flight、sessionStorage、sender origin/path 和 extension ID |
 | Handoff 篡改 | Schema 2.0 校验、SHA-256 payloadHash、payloadSize、最大 2 MiB |
 | 恶意 extension message | 严格消息类型、协议版本、targetOrigin、sender origin/path |
@@ -39,7 +39,7 @@ v0.8.0 removes Google native sync, OAuth token handling and Calendar API clients
 - 真实学校页面/API 变化会导致 Connector 失效。
 - 恶意但结构合法的学校响应仍可能产生错误课程数据；用户必须预览。
 - 第三方日历应用对 ICS 的导入、去重和显示行为不由本项目控制，也未做真实网页端人工验收。
-- 不签名源码包不能证明 Windows 二进制完整性。
+- 本版提供 Python 源码，不提供经过签名和验证的 Windows 可执行文件。
 - GitHub Pages 的可用性依赖外部托管。
 
 ## 范围外

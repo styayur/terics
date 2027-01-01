@@ -15,7 +15,7 @@
 
 - [ ] `npm test`
 - [ ] `npm run build`
-- [ ] `python -m pytest -q`
+- [ ] 在 `python/` 目录运行 `python -m pytest -q`
 - [ ] 其他（说明命令与环境）：
 
 ## 关联 Issue

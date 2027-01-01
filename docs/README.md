@@ -12,7 +12,7 @@
 | [用户指南](user-guide.md) | 导入、预览、周视图、编辑、导出与设置 |
 | [支持格式](formats.md) | ICS、CSV/TSV、HTML、XLSX、`.terics.json` 与配额限制 |
 | [备份与恢复](backup-recovery.md) | IndexedDB 工作区、JSON 导出与恢复路径 |
-| [浏览器扩展](browser-extension.md) | 安装、双主操作、信息中心与失败状态 |
+| [浏览器扩展](browser-extension.md) | 安装、提取课表、下载 ICS、交给工作台与故障处理 |
 | [Python 桌面](desktop.md) | Windows 安装、文件导入、直接提取与 CLI |
 | [隐私](privacy.md) · [威胁模型](threat-model.md) | 本地数据边界、扩展权限与信任假设 |
 | [兼容性](compatibility.md) | 浏览器、平台与格式的验收状态与限制 |

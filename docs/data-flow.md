@@ -29,7 +29,7 @@ User opens extension popup
   -> normalized .terics.json object
   -> popup preview
   -> chrome.storage.local
-  -> JSON / ICS / URL-fragment handoff
+  -> JSON / ICS / one-time transfer to the web app
 ```
 
 Credentials and CSRF values are not included in storage or export.
@@ -40,7 +40,7 @@ Credentials and CSRF values are not included in storage or export.
 Normalized timetable
   -> SHA-256 + JSON byte size
   -> chrome.storage.local pending record (max 2 MiB)
-  -> opaque URL fragment (requestId + nonce + extId + target + expiry)
+  -> URL fragment with requestId, nonce, extensionId, targetOrigin and expiresAt
   -> Web chrome.runtime.sendMessage(extensionId)
   -> sender origin/path + request/nonce + TTL + hash + Schema checks
   -> consumed=true / replay protection
